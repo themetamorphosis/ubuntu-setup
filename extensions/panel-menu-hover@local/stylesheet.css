@@ -24,3 +24,8 @@
     padding: 6px 8px;
     border-radius: 8px;
 }
+
+/* The notification list needs its own height outside the clock menu. */
+.panel-notifications-area {
+    height: 420px;
+}

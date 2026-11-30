@@ -454,6 +454,18 @@ export class GlassSurface {
         renderer._repaintIfDirty?.();
     }
 
+    /**
+     * Sets lighting uniforms (rim, inner shade, shadow) for this surface only.
+     *
+     * @param {Object<string, number>} values shader uniform names and values
+     */
+    setOptics(values) {
+        const renderer = this.#glass._renderer;
+        for (const [name, value] of Object.entries(values))
+            renderer.uniforms.set(name, value);
+        renderer._repaintIfDirty?.();
+    }
+
     /** @returns {Clutter.Actor} the actor to put into the scene */
     get actor() {
         return this.#glass;

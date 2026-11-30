@@ -28,10 +28,6 @@ export class AppearanceController {
                 ? this._interface.get_string('cursor-theme') : '',
             shellTheme: this._shellTheme?.settings_schema.has_key('name')
                 ? this._shellTheme.get_string('name') : '',
-            lightWallpaper: this._background?.settings_schema.has_key('picture-uri')
-                ? this._background.get_string('picture-uri') : '',
-            darkWallpaper: this._background?.settings_schema.has_key('picture-uri-dark')
-                ? this._background.get_string('picture-uri-dark') : '',
         };
         this._onModeChanged = onModeChanged;
         this._signalIds = [];
@@ -105,7 +101,9 @@ export class AppearanceController {
 
         for (const wallpaperMode of ['light', 'dark']) {
             const configured = this._settings.get_string(`${wallpaperMode}-wallpaper`);
-            const uri = configured || this._baseline[`${wallpaperMode}Wallpaper`];
+            // Only apply a wallpaper chosen in this extension's settings.
+            // Otherwise keep whatever the user has set in GNOME.
+            const uri = configured;
             const key = wallpaperMode === 'dark' ? 'picture-uri-dark' : 'picture-uri';
             if (uri && this._background?.settings_schema.has_key(key) &&
                 this._background.get_string(key) !== uri)

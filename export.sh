@@ -50,7 +50,7 @@ done
 say "GNOME settings (dconf, filtered for privacy)"
 mkdir -p dconf
 # Sections that are per-machine state, history or private -> dropped.
-DROP_SECTIONS='window-state|/state/|^\[org/gnome/portal|evolution|update-notifier|apps/update-manager|baobab|papers|^\[org/gnome/control-center\]|file-chooser|system/location|goa|settings-daemon/global-shortcuts/|notifications/application/'
+DROP_SECTIONS='window-state|/state/|^\[org/gnome/portal|evolution|update-notifier|apps/update-manager|baobab|papers|^\[org/gnome/control-center\]|file-chooser|system/location|goa|settings-daemon/global-shortcuts/|notifications/application/|^\[org/gnome/clocks\]|world-clocks|color-chooser'
 # Keys that are history / private / version noise -> dropped.
 DROP_KEYS='^(looking-glass-history|command-history|welcome-dialog-last-shown-version|last-folder-path|recent-files|window-size|window-maximized|window-height|window-width|is-maximized|detected-extra-menus|last-viewed-page|show-hidden)='
 dconf dump / | awk -v ds="$DROP_SECTIONS" -v dk="$DROP_KEYS" '

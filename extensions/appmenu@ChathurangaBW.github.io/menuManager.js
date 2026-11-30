@@ -237,6 +237,10 @@ const TopLevelMenuButton = GObject.registerClass(
     }
 
         _buildSubMenu(menuItems, parentMenu) {
+      // An empty check mark column indents items, so only reserve it when
+      // something in this menu is actually marked.
+      const hasMark = menuItems.some(
+        item => item.ornament === 'dot' || item.ornament === 'check');
       for (let idx = 0; idx < menuItems.length; idx++) {
         const item = menuItems[idx];
         if (item.type === "separator") {
@@ -265,7 +269,7 @@ const TopLevelMenuButton = GObject.registerClass(
           const menuItem = new PopupMenu.PopupMenuItem(item.label);
           if (item.sensitive === false)
             menuItem.setSensitive(false);
-          if (item.ornament) {
+          if (item.ornament && hasMark) {
             const ornament = item.ornament === 'dot'
               ? PopupMenu.Ornament.DOT
               : item.ornament === 'check'

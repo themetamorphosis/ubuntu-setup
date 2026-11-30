@@ -8,6 +8,8 @@ import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 import {PopupAnimation} from 'resource:///org/gnome/shell/ui/boxpointer.js';
 import {Ornament, PopupMenu} from 'resource:///org/gnome/shell/ui/popupMenu.js';
 
+import {NotificationSplit} from './notifications.js';
+
 const CHECK_INTERVAL_MS = 40;
 const OPEN_DELAY_US = 120_000;
 const CLOSE_DELAY_US = 240_000;
@@ -51,6 +53,8 @@ export default class PanelMenuHover extends Extension {
         this._closeAfter = 0;
         this._hoverMenu = null;
         this._appleActor = null;
+        this._notifications = new NotificationSplit();
+        this._notifications.enable();
         this._timer = GLib.timeout_add(GLib.PRIORITY_DEFAULT, CHECK_INTERVAL_MS, () => {
             this._update();
             return GLib.SOURCE_CONTINUE;
@@ -64,6 +68,8 @@ export default class PanelMenuHover extends Extension {
             this._hoverMenu.close(PopupAnimation.NONE);
         this._hoverMenu = null;
         this._hovered = null;
+        this._notifications.disable();
+        this._notifications = null;
     }
 
     // The logo button sits so close to the screen edge that GNOME pushes its
