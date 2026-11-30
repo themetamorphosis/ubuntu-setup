@@ -2406,3 +2406,42 @@
 .cc-network-menu.cc-status-theme-light.cc-network-bright-text .cc-wifi-separator {
     background-color: rgba(255, 255, 255, 0.22);
 }
+
+/* GNOME's Power Off, Restart and Log Out share the end-session dialog. */
+.modal-dialog.end-session-dialog.cc-end-session-glass {
+    background-color: transparent;
+    background-image: none;
+    border-color: transparent;
+    border-radius: 24px;
+    box-shadow: none;
+    color: #16191f;
+}
+
+.modal-dialog.end-session-dialog.cc-end-session-glass.cc-end-session-dark {
+    color: #f5f7fa;
+}
+
+.end-session-dialog.cc-end-session-glass .modal-dialog-button:first-child {
+    border-radius: 10px;
+    background-color: rgba(25, 35, 48, 0.10);
+    color: #16191f;
+}
+
+.end-session-dialog.cc-end-session-glass .modal-dialog-button:first-child:hover,
+.end-session-dialog.cc-end-session-glass .modal-dialog-button:first-child:focus {
+    background-color: rgba(25, 35, 48, 0.18);
+}
+
+.end-session-dialog.cc-end-session-glass.cc-end-session-dark .modal-dialog-button:first-child {
+    background-color: rgba(255, 255, 255, 0.11);
+    color: #f5f7fa;
+}
+
+.end-session-dialog.cc-end-session-glass.cc-end-session-dark .modal-dialog-button:first-child:hover,
+.end-session-dialog.cc-end-session-glass.cc-end-session-dark .modal-dialog-button:first-child:focus {
+    background-color: rgba(255, 255, 255, 0.20);
+}
+
+.end-session-dialog.cc-end-session-glass .modal-dialog-button {
+    border-radius: 10px;
+}

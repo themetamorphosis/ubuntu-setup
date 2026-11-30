@@ -1,0 +1,26 @@
+/* Give the compact Ethernet menu the same text size, row height and
+ * separator spacing as the other top bar menus. */
+.popup-menu-content.cc-menu.cc-glyph-menu.cc-network-menu.cc-network-compact {
+    padding: 5px;
+}
+
+.cc-network-menu.cc-network-compact .macos-control-center {
+    spacing: 0;
+}
+
+.cc-network-menu.cc-network-compact .cc-wifi-connection {
+    font-size: 11pt;
+    min-height: 18px;
+    padding: 6px 8px;
+}
+
+.cc-network-menu.cc-network-compact .cc-wifi-separator {
+    margin: 6px 7px;
+}
+
+.cc-network-menu.cc-network-compact .cc-wifi-settings-row {
+    font-size: 11pt;
+    min-height: 18px;
+    padding: 6px 8px;
+    border-radius: 8px;
+}

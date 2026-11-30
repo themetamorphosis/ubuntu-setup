@@ -1,0 +1,7 @@
+{
+    "uuid": "panel-menu-hover@local",
+    "name": "Panel Menu Hover",
+    "description": "Open top bar dropdowns on pointer hover and close them when the pointer leaves.",
+    "shell-version": ["50"],
+    "version": 1
+}

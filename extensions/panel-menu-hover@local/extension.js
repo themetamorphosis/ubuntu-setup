@@ -1,0 +1,195 @@
+import Clutter from 'gi://Clutter';
+import GLib from 'gi://GLib';
+import Shell from 'gi://Shell';
+import St from 'gi://St';
+
+import {Extension} from 'resource:///org/gnome/shell/extensions/extension.js';
+import * as Main from 'resource:///org/gnome/shell/ui/main.js';
+import {PopupAnimation} from 'resource:///org/gnome/shell/ui/boxpointer.js';
+import {Ornament, PopupMenu} from 'resource:///org/gnome/shell/ui/popupMenu.js';
+
+const CHECK_INTERVAL_MS = 40;
+const OPEN_DELAY_US = 120_000;
+const CLOSE_DELAY_US = 240_000;
+const APPLE_MENU_ROLE = 'appmenu@ChathurangaBW.github.io-0';
+const APPLE_MENU_NUDGE_PX = 10;
+const MOUSE_BUTTONS = Clutter.ModifierType.BUTTON1_MASK |
+    Clutter.ModifierType.BUTTON2_MASK | Clutter.ModifierType.BUTTON3_MASK;
+
+function containsPoint(actor, x, y) {
+    if (!actor?.mapped || !actor.has_allocation())
+        return false;
+
+    const [left, top] = actor.get_transformed_position();
+    const [width, height] = actor.get_transformed_size();
+    return x >= left && x < left + width && y >= top && y < top + height;
+}
+
+// Tray app menus reserve a check mark column even when nothing can be checked,
+// which indents them further than the other top bar menus.
+function alignTrayMenu(menu) {
+    const isTray = Object.entries(Main.panel.statusArea).some(([role, button]) =>
+        role.startsWith('appindicator-') && button.menu === menu);
+    if (!isTray)
+        return;
+
+    const items = menu._getMenuItems();
+    if (items.some(item => item._ornament === Ornament.CHECK ||
+        item._ornament === Ornament.DOT || item._ornament === Ornament.NO_DOT))
+        return;
+
+    for (const item of items) {
+        if (item._ornament === Ornament.NONE)
+            item.setOrnament(Ornament.HIDDEN);
+    }
+}
+
+export default class PanelMenuHover extends Extension {
+    enable() {
+        this._hovered = null;
+        this._openAfter = 0;
+        this._closeAfter = 0;
+        this._hoverMenu = null;
+        this._appleActor = null;
+        this._timer = GLib.timeout_add(GLib.PRIORITY_DEFAULT, CHECK_INTERVAL_MS, () => {
+            this._update();
+            return GLib.SOURCE_CONTINUE;
+        });
+    }
+
+    disable() {
+        GLib.source_remove(this._timer);
+        this._restoreAppleMenu();
+        if (this._hoverMenu?.isOpen)
+            this._hoverMenu.close(PopupAnimation.NONE);
+        this._hoverMenu = null;
+        this._hovered = null;
+    }
+
+    // The logo button sits so close to the screen edge that GNOME pushes its
+    // dropdown to the right. Line its left edge up with the button instead.
+    _alignAppleMenu() {
+        const menu = Main.panel.statusArea[APPLE_MENU_ROLE]?.menu;
+        const actor = menu?.actor;
+        if (!actor || actor === this._appleActor)
+            return;
+
+        this._restoreAppleMenu();
+        const reposition = actor._reposition;
+        actor._reposition = function (box) {
+            reposition.call(this, box);
+            if (this._arrowSide !== St.Side.TOP ||
+                this.text_direction === Clutter.TextDirection.RTL)
+                return;
+
+            const [buttonX] = menu.sourceActor.get_transformed_position();
+            const inset = menu.box.get_theme_node().get_margin(St.Side.LEFT);
+            const [ok, x] = this.get_parent().transform_stage_point(
+                buttonX - inset + APPLE_MENU_NUDGE_PX, 0);
+            if (ok)
+                box.set_origin(Math.floor(x), box.y1);
+        };
+        this._appleActor = actor;
+        this._appleDestroyId = actor.connect('destroy', () => (this._appleActor = null));
+        actor.queue_relayout();
+    }
+
+    _restoreAppleMenu() {
+        if (!this._appleActor)
+            return;
+
+        this._appleActor.disconnect(this._appleDestroyId);
+        delete this._appleActor._reposition;
+        this._appleActor.queue_relayout();
+        this._appleActor = null;
+    }
+
+    _menuAt(x, y) {
+        if (!containsPoint(Main.panel, x, y))
+            return null;
+
+        for (const {menu} of Object.values(Main.panel.statusArea)) {
+            if (menu instanceof PopupMenu && menu.sourceActor?.reactive &&
+                containsPoint(menu.sourceActor, x, y) && !menu.isEmpty())
+                return menu;
+        }
+        return null;
+    }
+
+    _overPopup(menu, x, y) {
+        if (containsPoint(menu.actor, x, y))
+            return true;
+
+        // AppMenu can put a separate submenu next to the main dropdown.
+        let actor = global.stage.get_actor_at_pos(Clutter.PickMode.REACTIVE, x, y);
+        while (actor) {
+            const popup = actor._delegate;
+            if (popup instanceof PopupMenu && popup.isOpen &&
+                popup.sourceActor && menu.actor.contains(popup.sourceActor))
+                return true;
+            actor = actor.get_parent();
+        }
+        return false;
+    }
+
+    _update() {
+        this._alignAppleMenu();
+        const [x, y, modifiers] = global.get_pointer();
+        const now = GLib.get_monotonic_time();
+        const active = Main.panel.menuManager.activeMenu;
+        const menu = Main.sessionMode.isLocked ? null : this._menuAt(x, y);
+
+        if (menu !== this._hovered) {
+            this._hovered = menu;
+            this._openAfter = menu ? now + OPEN_DELAY_US : 0;
+        }
+
+        if (active !== this._hoverMenu) {
+            // GNOME can switch to an adjacent menu as soon as the pointer enters it.
+            this._hoverMenu = this._hoverMenu && active === menu ? active : null;
+            this._closeAfter = 0;
+        }
+
+        if (menu && active === menu)
+            this._openAfter = 0;
+
+        // Before a hover opens it, and again if the app refreshes its items.
+        if (menu)
+            alignTrayMenu(menu);
+        if (active && active !== menu)
+            alignTrayMenu(active);
+
+        if (modifiers & MOUSE_BUTTONS) {
+            this._closeAfter = 0;
+            if (this._openAfter)
+                this._openAfter = now + OPEN_DELAY_US;
+            return;
+        }
+
+        if (this._hoverMenu) {
+            if (active === menu || this._overPopup(active, x, y)) {
+                this._closeAfter = 0;
+                return;
+            }
+            this._closeAfter ||= now + CLOSE_DELAY_US;
+        }
+
+        const canOpen = this._hoverMenu ||
+            (!active && (Main.actionMode & (Shell.ActionMode.NORMAL | Shell.ActionMode.OVERVIEW)));
+        if (canOpen && this._openAfter && now >= this._openAfter) {
+            this._openAfter = 0;
+            menu.open(active ? PopupAnimation.FADE : PopupAnimation.FULL);
+            if (menu.isOpen) {
+                this._hoverMenu = menu;
+                this._closeAfter = 0;
+                return;
+            }
+        }
+
+        if (this._closeAfter && now >= this._closeAfter) {
+            this._hoverMenu.close(PopupAnimation.FADE);
+            this._hoverMenu = null;
+            this._closeAfter = 0;
+        }
+    }
+}

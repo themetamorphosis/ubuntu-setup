@@ -26,6 +26,7 @@ import {
     WifiStatusIndicator,
 } from './controlCenterPanel.js';
 import {DockWatcher} from './dockGlass.js';
+import {EndSessionGlass} from './endSessionGlass.js';
 import {setGlassSettings} from './glassSurface.js';
 import {setIconsPath, setPanelIcon} from './icons.js';
 import {GlobalShortcut} from './shortcuts.js';
@@ -120,6 +121,7 @@ export default class ControlCenterExtension extends Extension {
     #panelSizingIdle = 0;
     #panelSettings = null;
     #docks = null;
+    #endSessionGlass = null;
 
     enable() {
         const gettext = this.gettext.bind(this);
@@ -197,6 +199,7 @@ export default class ControlCenterExtension extends Extension {
         }
 
         this.#setupShortcuts();
+        this.#endSessionGlass = new EndSessionGlass(this.path);
 
         // Glass for Dash to Dock, if it is there. Independent of everything above.
         try {
@@ -220,6 +223,8 @@ export default class ControlCenterExtension extends Extension {
 
         this.#docks?.stop();
         this.#docks = null;
+        this.#endSessionGlass?.destroy();
+        this.#endSessionGlass = null;
 
         this.#spotlight?.destroy();
         this.#spotlight = null;
