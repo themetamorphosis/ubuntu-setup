@@ -1,0 +1,180 @@
+// SPDX-License-Identifier: MIT
+
+import GLib from 'gi://GLib';
+import St from 'gi://St';
+
+import {PopupAnimation} from 'resource:///org/gnome/shell/ui/boxpointer.js';
+
+import {GlassRim} from './glass.js';
+import {glassAvailable, MenuGlass} from './glassSurface.js';
+
+/**
+ * Finds the widgets that get a glass region. Media transport buttons are
+ * part of their card's region.
+ *
+ * @param {Clutter.Actor} root
+ * @returns {St.Widget[]} visible bubbles in layout order
+ */
+export function collectBubbles(root) {
+    const targets = [];
+
+    const isBubble = actor => actor instanceof St.Widget && (
+        actor.has_style_class_name('cc-pill') ||
+        actor.has_style_class_name('cc-card') ||
+        actor.has_style_class_name('cc-bottom-button') ||
+        actor.has_style_class_name('cc-gallery-row') ||
+        actor.has_style_class_name('cc-segment-button') ||
+        actor.has_style_class_name('cc-battery-hero') ||
+        // Adopted Quick Settings are regions of the same menu glass surface;
+        // they inherit its user-selected Control Center material and radius.
+        actor.has_style_class_name('quick-toggle') ||
+        (actor.has_style_class_name('cc-icon-button') &&
+            !actor.has_style_class_name('cc-media-button')));
+
+    const visit = parent => {
+        for (const child of parent.get_children()) {
+            if (!child.visible)
+                continue;
+
+            if (isBubble(child))
+                targets.push(child);
+            else
+                visit(child);
+        }
+    };
+    visit(root);
+
+    return targets;
+}
+
+/**
+ * Real glass takes over the look of a menu: the fills, borders and the drawn
+ * rim of the bubbles give way to the glass behind them.
+ *
+ * @param {St.Widget} box the menu's box
+ * @param {boolean} active
+ */
+export function setGlassActive(box, active) {
+    if (active)
+        box.add_style_class_name('cc-glass-active');
+    else
+        box.remove_style_class_name('cc-glass-active');
+
+    const setRims = actor => {
+        for (const child of actor.get_children()) {
+            if (child instanceof GlassRim)
+                child.visible = !active;
+            else
+                setRims(child);
+        }
+    };
+    setRims(box);
+}
+
+/**
+ * The corner radius of a bubble's glass, px. Capsules and circles ask for more
+ * than they can have, which the shader limits to half their shorter side; the
+ * cards keep the radius macOS gives them.
+ *
+ * @param {Clutter.Actor} actor
+ * @returns {number}
+ */
+export function glassRadiusOf(actor) {
+    if (actor.has_style_class_name('cc-media-card'))
+        return 30;
+    if (actor.has_style_class_name('cc-card') || actor.has_style_class_name('cc-battery-hero'))
+        return 26;
+    return 999;
+}
+
+/** What the glass behind a menu is made of: dark and smoked, under white text. */
+export const MENU_GLASS = {
+    tint: [0.10, 0.10, 0.14],
+    tintStrength: 0.30,
+    cornerRadius: 30,
+    blurRadius: 10,
+    brightness: 1.0,
+    saturation: 1.4,
+};
+
+/**
+ * Give the whole popup one fade. Keep its backdrop alive until the BoxPointer
+ * actually hides, and keep backend refreshes out of the fade.
+ */
+export function configureControlCenterMotion(panel, path) {
+    const {menu} = panel;
+    const {actor} = menu;
+    actor.set({scale_x: 1, scale_y: 1, translation_x: 0, translation_y: 0});
+    const open = menu.open.bind(menu);
+    const close = menu.close.bind(menu);
+    menu.open = animate => open(animate & PopupAnimation.FADE);
+    menu.close = animate => close(animate & PopupAnimation.FADE);
+
+    const glass = glassAvailable ? new MenuGlass({
+        path,
+        owner: 'control-center',
+        menu,
+        collect: () => collectBubbles(menu.box),
+        onActive: active => setGlassActive(menu.box, active),
+        radiusOf: glassRadiusOf,
+        material: MENU_GLASS,
+        keepDuringFade: true,
+    }) : null;
+
+    let refreshId = 0;
+    let prepareId = 0;
+    let needsRefresh = false;
+    let bluetoothProbe = null;
+
+    const refreshBluetooth = () => {
+        if (!bluetoothProbe) {
+            bluetoothProbe = panel._initBluetooth()
+                .catch(error => console.warn(`[macos-control-center] Bluetooth refresh failed: ${error.message}`))
+                .finally(() => { bluetoothProbe = null; });
+        }
+    };
+
+    const queueRefresh = () => {
+        if (!needsRefresh || refreshId || actor.get_transition('opacity'))
+            return;
+
+        refreshId = GLib.idle_add(GLib.PRIORITY_DEFAULT_IDLE, () => {
+            refreshId = 0;
+            if (!menu.isOpen || actor.get_transition('opacity'))
+                return GLib.SOURCE_REMOVE;
+
+            needsRefresh = false;
+            panel._mpris?._selectPlayer();
+            if (!panel._wifiReady)
+                panel._initWifi();
+            refreshBluetooth();
+            panel._reconcileAdoptedToggles();
+            if (panel._gallery.visible)
+                panel._refreshGallery();
+            return GLib.SOURCE_REMOVE;
+        });
+    };
+
+    menu.connectObject('open-state-changed', (_menu, open) => {
+        needsRefresh = open;
+        if (open)
+            queueRefresh();
+        else
+            panel._endDrag();
+    }, panel);
+    actor.connectObject('transitions-completed', queueRefresh, panel);
+
+    prepareId = GLib.idle_add(GLib.PRIORITY_DEFAULT_IDLE, () => {
+        prepareId = 0;
+        glass?.prepare();
+        refreshBluetooth();
+        return GLib.SOURCE_REMOVE;
+    });
+    panel.connect('destroy', () => {
+        if (prepareId)
+            GLib.source_remove(prepareId);
+        if (refreshId)
+            GLib.source_remove(refreshId);
+    });
+    return glass;
+}

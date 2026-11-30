@@ -52,7 +52,7 @@ mkdir -p dconf
 # Sections that are per-machine state, history or private -> dropped.
 DROP_SECTIONS='window-state|/state/|^\[org/gnome/portal|evolution|update-notifier|apps/update-manager|baobab|papers|^\[org/gnome/control-center\]|file-chooser|system/location|goa|settings-daemon/global-shortcuts/|notifications/application/'
 # Keys that are history / private / version noise -> dropped.
-DROP_KEYS='^(looking-glass-history|command-history|welcome-dialog-last-shown-version|last-folder-path|recent-files|window-size|window-maximized|window-height|window-width|is-maximized|detected-extra-menus|show-hidden)='
+DROP_KEYS='^(looking-glass-history|command-history|welcome-dialog-last-shown-version|last-folder-path|recent-files|window-size|window-maximized|window-height|window-width|is-maximized|detected-extra-menus|last-viewed-page|show-hidden)='
 dconf dump / | awk -v ds="$DROP_SECTIONS" -v dk="$DROP_KEYS" '
   /^\[/ { skip = ($0 ~ ds); if (!skip) print; next }
   skip  { next }

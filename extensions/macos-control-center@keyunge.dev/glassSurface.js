@@ -373,6 +373,8 @@ export class GlassSurface {
     #regionTint;
     #group;
     #defaults;
+    #lookOverrides = null;
+    #geometry = null;
     #listener;
 
     /**
@@ -417,12 +419,24 @@ export class GlassSurface {
         if (!glass)
             return;
 
-        const look = {...this.#defaults, ...chosenLook(this.#group)};
+        const look = {...this.#defaults, ...chosenLook(this.#group), ...this.#lookOverrides};
+        this.#regionTint = look.tint;
+        glass.setTintColor(...look.tint);
+        glass.setContrast(look.contrast);
         glass.setTintStrength(look.tintStrength);
         glass.setBlurRadius(look.blurRadius);
         glass.setBrightness(look.brightness);
         glass.setSaturation(look.saturation);
         this.#applySmoothing();
+    }
+
+    /** Overrides the configured tint, blur, brightness or saturation for this surface. */
+    setLookOverrides(overrides) {
+        if (this.#lookOverrides === overrides)
+            return;
+
+        this.#lookOverrides = overrides;
+        this.#applyLook();
     }
 
     /**
@@ -480,37 +494,45 @@ export class GlassSurface {
             return;
         }
 
-        // Region rects are monitor-local and include the shader padding.
-        const regions = drawable.map(([x, y, w, h, radius]) => ({
-            x: x - monitor.x - PADDING,
-            y: y - monitor.y - PADDING,
-            w: w + PADDING * 2,
-            h: h + PADDING * 2,
-            radius: radius ?? 0,
-            tintR: this.#regionTint[0],
-            tintG: this.#regionTint[1],
-            tintB: this.#regionTint[2],
-            baseStrength: 0,
-        }));
-
-        let minX = Infinity;
-        let minY = Infinity;
-        let maxX = -Infinity;
-        let maxY = -Infinity;
-        for (const region of regions) {
-            minX = Math.min(minX, region.x);
-            minY = Math.min(minY, region.y);
-            maxX = Math.max(maxX, region.x + region.w);
-            maxY = Math.max(maxY, region.y + region.h);
-        }
-
         if (!glass.visible)
             glass.show();
 
-        glass.setGlassRegions(regions);
-        Lg.placeScreenGlass(glass, origin[0], origin[1], monitor.width, monitor.height,
-            {x: minX, y: minY, w: maxX - minX, h: maxY - minY});
-        glass.setResolution(monitor.width, monitor.height);
+        // Moving or resizing a bubble needs new geometry. A fade or change
+        // behind steady bubbles only needs the backdrop relays below.
+        const geometry = [monitor.x, monitor.y, monitor.width, monitor.height,
+            ...origin, ...this.#regionTint, ...drawable.flat()];
+        if (this.#geometry?.length !== geometry.length ||
+            geometry.some((value, index) => this.#geometry[index] !== value)) {
+            this.#geometry = geometry;
+            // Region rects are monitor-local and include the shader padding.
+            const regions = drawable.map(([x, y, w, h, radius]) => ({
+                x: x - monitor.x - PADDING,
+                y: y - monitor.y - PADDING,
+                w: w + PADDING * 2,
+                h: h + PADDING * 2,
+                radius: radius ?? 0,
+                tintR: this.#regionTint[0],
+                tintG: this.#regionTint[1],
+                tintB: this.#regionTint[2],
+                baseStrength: 0,
+            }));
+
+            let minX = Infinity;
+            let minY = Infinity;
+            let maxX = -Infinity;
+            let maxY = -Infinity;
+            for (const region of regions) {
+                minX = Math.min(minX, region.x);
+                minY = Math.min(minY, region.y);
+                maxX = Math.max(maxX, region.x + region.w);
+                maxY = Math.max(maxY, region.y + region.h);
+            }
+
+            glass.setGlassRegions(regions);
+            Lg.placeScreenGlass(glass, origin[0], origin[1], monitor.width, monitor.height,
+                {x: minX, y: minY, w: maxX - minX, h: maxY - minY});
+            glass.setResolution(monitor.width, monitor.height);
+        }
 
         Lg.ensureGlassAllocated(glass);
         // After the geometry setters, so the relays cover this frame's rects.
@@ -681,7 +703,7 @@ export function monitorOf(actor) {
 /**
  * A surface for a PopupMenu with no sheet of its own: the glass sits in the top
  * group just below the menu, and follows `collect()`'s bubbles while it is open.
- * Nothing is created until the menu is first opened.
+ * The renderer is created on first open unless the owner prepares it earlier.
  */
 export class MenuGlass {
     #params;
@@ -699,15 +721,38 @@ export class MenuGlass {
      * @param {(active: boolean) => void} params.onActive called when glass starts or stops
      * @param {(actor: Clutter.Actor) => number} [params.radiusOf] corner radius of a bubble
      * @param {object} [params.material]
+     * @param {boolean} [params.keepDuringFade] keep glass until the popup is unmapped
+     * @param {() => object|null} [params.getLookOverrides] appearance-specific settings
+     * @param {(luminance: number) => void} [params.onSample] when the current backdrop is sampled
      */
     constructor(params) {
         this.#params = params;
-        params.menu.connectObject('open-state-changed',
-            (_menu, open) => (open ? this.#start() : this.#stop()), this);
+        const {menu, keepDuringFade} = params;
+        menu.connectObject('open-state-changed', (_menu, open) => {
+            if (open)
+                this.#start();
+            else if (!keepDuringFade || !menu.actor.mapped)
+                this.#stop();
+        }, this);
+        if (keepDuringFade) {
+            menu.actor.connectObject('notify::mapped', actor => {
+                if (!actor.mapped)
+                    this.#stop();
+            }, this);
+        }
+    }
+
+    prepare() {
+        if (this.#surface)
+            return;
+
+        const {path, owner, material} = this.#params;
+        this.#surface = new GlassSurface({path, owner, group: 'menu', material});
+        this.#loop = new FrameLoop(() => this.#sync());
     }
 
     #start() {
-        const {path, owner, menu, material, onActive} = this.#params;
+        const {menu} = this.#params;
 
         // The nearest ancestor that sits directly in the top group.
         let root = menu.actor;
@@ -716,11 +761,7 @@ export class MenuGlass {
         if (root.get_parent() !== Main.uiGroup)
             return;
 
-        if (!this.#surface) {
-            this.#surface = new GlassSurface({path, owner, group: 'menu', material});
-            this.#loop = new FrameLoop(() => this.#sync());
-        }
-
+        this.prepare();
         this.#menuRoot = root;
         const glass = this.#surface.actor;
         if (glass.get_parent() !== Main.uiGroup)
@@ -757,8 +798,11 @@ export class MenuGlass {
      * @param {number[]} rect [x, y, width, height] in stage coordinates
      * @returns {Promise<number|null>}
      */
-    sampleLuminance(rect) {
-        return this.#surface?.sampleLuminance(rect) ?? Promise.resolve(null);
+    async sampleLuminance(rect) {
+        const luminance = await this.#surface?.sampleLuminance(rect) ?? null;
+        if (luminance !== null && this.#active)
+            this.#params.onSample?.(luminance);
+        return luminance;
     }
 
     #sync() {
@@ -774,13 +818,16 @@ export class MenuGlass {
         if (root.get_previous_sibling() !== this.#surface.actor)
             Main.uiGroup.set_child_below_sibling(this.#surface.actor, root);
 
-        const {radiusOf} = this.#params;
+        const {radiusOf, getLookOverrides, keepDuringFade} = this.#params;
+        if (getLookOverrides)
+            this.#surface.setLookOverrides(getLookOverrides());
+
         const rects = [];
         for (const actor of collect()) {
             if (!actor.visible || !actor.mapped)
                 continue;
-            // A bubble fading in (the opening cascade) has no glass until it shows.
-            if (actor.get_paint_opacity() < 12)
+            // For a whole-menu fade the sheet itself supplies the opacity.
+            if (!keepDuringFade && actor.get_paint_opacity() < 12)
                 continue;
 
             // Cut to the scroll views the bubble sits in: a long list (the networks,
@@ -797,7 +844,10 @@ export class MenuGlass {
     }
 
     destroy() {
-        this.#params.menu.disconnectObject(this);
+        const {menu, keepDuringFade} = this.#params;
+        menu.disconnectObject(this);
+        if (keepDuringFade)
+            menu.actor.disconnectObject(this);
         this.#loop?.stop();
         this.#loop = null;
         this.#surface?.destroy();

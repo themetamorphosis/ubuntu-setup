@@ -114,6 +114,10 @@ import {attachBlur, backend as blurBackend, detachBlur} from './blur.js';
 import {AppearanceController} from './appearance.js';
 import {GlassRim} from './glass.js';
 import {
+    collectBubbles, configureControlCenterMotion, glassRadiusOf, MENU_GLASS, setGlassActive,
+} from './controlCenterMotion.js';
+import {createNetworkMenuGlass, syncNetworkMenuSize} from './networkMenuGlass.js';
+import {
     glassAvailable,
     MenuGlass,
     screenRect,
@@ -578,96 +582,6 @@ function addTileTint(button, {rim = 'full'} = {}) {
 
     return button;
 }
-
-/**
- * The pieces of a menu that are a bubble of glass: what the glass has to be put
- * behind, and what the opening cascade animates. The transport buttons of the
- * media card are not bubbles.
- *
- * @param {Clutter.Actor} root
- * @returns {St.Widget[]} visible bubbles in layout order
- */
-function collectBubbles(root) {
-    const targets = [];
-
-    const isBubble = actor => actor instanceof St.Widget && (
-        actor.has_style_class_name('cc-pill') ||
-        actor.has_style_class_name('cc-card') ||
-        actor.has_style_class_name('cc-bottom-button') ||
-        actor.has_style_class_name('cc-gallery-row') ||
-        actor.has_style_class_name('cc-segment-button') ||
-        actor.has_style_class_name('cc-battery-hero') ||
-        // Adopted Quick Settings are regions of the same menu glass surface;
-        // they inherit its user-selected Control Center material and radius.
-        actor.has_style_class_name('quick-toggle') ||
-        (actor.has_style_class_name('cc-icon-button') &&
-            !actor.has_style_class_name('cc-media-button')));
-
-    const visit = parent => {
-        for (const child of parent.get_children()) {
-            if (!child.visible)
-                continue;
-
-            if (isBubble(child))
-                targets.push(child);
-            else
-                visit(child);
-        }
-    };
-    visit(root);
-
-    return targets;
-}
-
-/**
- * Real glass takes over the look of a menu: the fills, borders and the drawn
- * rim of the bubbles give way to the glass behind them.
- *
- * @param {St.Widget} box the menu's box
- * @param {boolean} active
- */
-function setGlassActive(box, active) {
-    if (active)
-        box.add_style_class_name('cc-glass-active');
-    else
-        box.remove_style_class_name('cc-glass-active');
-
-    const setRims = actor => {
-        for (const child of actor.get_children()) {
-            if (child instanceof GlassRim)
-                child.visible = !active;
-            else
-                setRims(child);
-        }
-    };
-    setRims(box);
-}
-
-/**
- * The corner radius of a bubble's glass, px. Capsules and circles ask for more
- * than they can have, which the shader limits to half their shorter side; the
- * cards keep the radius macOS gives them.
- *
- * @param {Clutter.Actor} actor
- * @returns {number}
- */
-function glassRadiusOf(actor) {
-    if (actor.has_style_class_name('cc-media-card'))
-        return 30;
-    if (actor.has_style_class_name('cc-card') || actor.has_style_class_name('cc-battery-hero'))
-        return 26;
-    return 999;
-}
-
-/** What the glass behind a menu is made of: dark and smoked, under white text. */
-const MENU_GLASS = {
-    tint: [0.10, 0.10, 0.14],
-    tintStrength: 0.30,
-    cornerRadius: 30,
-    blurRadius: 10,
-    brightness: 1.0,
-    saturation: 1.4,
-};
 
 /** Status sheets keep compositor glass blur and tint to the active Shell theme. */
 const STATUS_MENU_GLASS = {
@@ -1506,18 +1420,7 @@ export class ControlCenterPanel extends PanelMenu.Button {
         if (blurBackend === 'rounded' || blurBackend === 'square')
             this.menu.box.add_style_class_name('cc-blur-active');
 
-        // The glass behind the bubbles, created when the menu is first opened.
-        this._menuGlass = glassAvailable
-            ? new MenuGlass({
-                path: extension.path,
-                owner: 'control-center',
-                menu: this.menu,
-                collect: () => collectBubbles(this.menu.box),
-                onActive: active => setGlassActive(this.menu.box, active),
-                radiusOf: glassRadiusOf,
-                material: MENU_GLASS,
-            })
-            : null;
+        this._menuGlass = configureControlCenterMotion(this, extension.path);
 
         this._section = new PopupMenu.PopupMenuSection();
         this.menu.addMenuItem(this._section);
@@ -1535,92 +1438,10 @@ export class ControlCenterPanel extends PanelMenu.Button {
         this._initVolume();
         this._initBrightness();
         this._initWifi();
-        this._initBluetooth();
 
         this._syncMediaCard();
         this._syncRecordingButton();
 
-        // Re-resolve the active MPRIS player, retry any backend that was not up
-        // yet and pick up late-registering third-party toggles on every open.
-        this.menu.connectObject('open-state-changed', (_menu, isOpen) => {
-            // The stage-level drag listeners must not outlive the popup.
-            if (!isOpen) {
-                this._endDrag();
-                this._resetBubbles();
-                return;
-            }
-
-            this._playOpenAnimation();
-            this._mpris?._selectPlayer();
-
-            if (!this._wifiReady)
-                this._initWifi();
-            // Always re-checked: BlueZ may have gained, lost or swapped an
-            // adapter since the last open, and the call is a cheap round trip.
-            this._initBluetooth();
-
-            this._reconcileAdoptedToggles();
-            if (this._gallery.visible)
-                this._refreshGallery();
-        }, this);
-    }
-
-    /* ------------------------------------------------------------- animation */
-
-    /**
-     * The bubbles of the main page, in layout order.
-     * @returns {St.Widget[]}
-     */
-    _bubbleTargets() {
-        return this._content ? collectBubbles(this._content) : [];
-    }
-
-    /**
-     * The bubbles rise into place one after another, each overshooting a little
-     * before it settles. Opacity and the transform ease with different curves:
-     * an overshooting curve would push the opacity past its range.
-     */
-    _playOpenAnimation() {
-        this._resetBubbles();
-
-        const targets = this._bubbleTargets();
-        this._animatedBubbles = targets;
-
-        targets.forEach((actor, index) => {
-            const delay = 30 + index * 26;
-
-            actor.remove_all_transitions();
-            actor.set_pivot_point(0.5, 0.5);
-            actor.set({opacity: 0, scale_x: 0.86, scale_y: 0.86, translation_y: 14});
-
-            actor.ease({
-                opacity: 255,
-                duration: 220,
-                delay,
-                mode: Clutter.AnimationMode.EASE_OUT_CUBIC,
-            });
-            actor.ease({
-                scale_x: 1,
-                scale_y: 1,
-                translation_y: 0,
-                duration: 420,
-                delay,
-                mode: Clutter.AnimationMode.EASE_OUT_BACK,
-            });
-        });
-    }
-
-    /** Puts every bubble back to rest, so a closed menu never keeps a half-played state. */
-    _resetBubbles() {
-        for (const actor of this._animatedBubbles ?? []) {
-            try {
-                actor.remove_all_transitions();
-                actor.set({opacity: 255, scale_x: 1, scale_y: 1, translation_y: 0});
-            } catch {
-                // The actor was destroyed since (arrange mode, an adopted control removed).
-            }
-        }
-        this._animatedBubbles = [];
     }
 
     /* ---------------------------------------------------------------- layout */
@@ -2558,18 +2379,14 @@ export class ControlCenterPanel extends PanelMenu.Button {
 
     /** Re-materialise persisted adoptions (extensions may load after us). */
     _reconcileAdoptedToggles() {
-        if (this._desired.size === 0)
-            return;
-
-        const available = this._collectAvailableToggles();
-
-        for (const identifier of this._desired) {
-            if (this._adopted.has(identifier))
-                continue;
-
-            const item = available.find(candidate => this._identifierFor(candidate) === identifier);
-            if (item)
-                this._adopt(item, identifier);   // re-lays out the custom grid
+        const pending = [...this._desired].filter(identifier => !this._adopted.has(identifier));
+        if (pending.length > 0) {
+            const available = this._collectAvailableToggles();
+            for (const identifier of pending) {
+                const item = available.find(candidate => this._identifierFor(candidate) === identifier);
+                if (item)
+                    this._adopt(item, identifier);
+            }
         }
 
         if (this._layoutNeedsSizeMigration) {
@@ -4314,9 +4131,10 @@ class CCStatusIndicator extends PanelMenu.Button {
      * @param {string} params.accessibleName
      * @param {string} params.iconName
      * @param {string} params.path the extension's directory, where the glass shaders live
-     * @param {boolean} [params.blurOnly] use a conventional blurred sheet, not Liquid Glass
+     * @param {boolean} [params.blurOnly] use one sheet behind the menu
+     * @param {Function} [params.createSheetGlass] custom glass for the sheet
      */
-    _init({gettext, accessibleName, iconName, path, blurOnly = false}) {
+    _init({gettext, accessibleName, iconName, path, blurOnly = false, createSheetGlass}) {
         super._init(0.0, accessibleName);
 
         this._gettext = gettext;
@@ -4380,7 +4198,7 @@ class CCStatusIndicator extends PanelMenu.Button {
         }
 
         this._menuGlass = glassAvailable
-            ? new MenuGlass({
+            ? (createSheetGlass ? createSheetGlass(path, this) : new MenuGlass({
                 path,
                 owner: 'status-menu',
                 menu: this.menu,
@@ -4390,7 +4208,7 @@ class CCStatusIndicator extends PanelMenu.Button {
                     : setGlassActive(this.menu.box, active),
                 radiusOf: actor => blurOnly ? 22 : glassRadiusOf(actor),
                 material: blurOnly ? STATUS_MENU_GLASS : MENU_GLASS,
-            })
+            }))
             : null;
 
         this._section = new PopupMenu.PopupMenuSection();
@@ -4839,8 +4657,10 @@ export class WifiStatusIndicator extends CCStatusIndicator {
             accessibleName: params.gettext('Wi-Fi'),
             iconName: 'network-wireless-disabled-symbolic',
             blurOnly: true,
+            createSheetGlass: createNetworkMenuGlass,
         });
         this.add_style_class_name('cc-wifi-indicator');
+        this.menu.box.add_style_class_name('cc-network-menu');
 
         this._nm = null;           // org.freedesktop.NetworkManager
         this._device = null;       // the Device.Wireless of the Wi-Fi device
@@ -5085,6 +4905,7 @@ export class WifiStatusIndicator extends CCStatusIndicator {
             x_align: Clutter.ActorAlign.START,
             x_expand: true,
         });
+        this._connectionLabel.clutter_text.ellipsize = Pango.EllipsizeMode.END;
         this._menuContent.add_child(this._connectionLabel);
         this._menuContent.add_child(new St.Widget({
             style_class: 'cc-wifi-separator',
@@ -5124,6 +4945,7 @@ export class WifiStatusIndicator extends CCStatusIndicator {
         if (!this._menuBuilt)
             return;
 
+        syncNetworkMenuSize(this);
         this._wifiToggle.visible = this._hasAdapter;
         this._networkScroll.visible = this._hasAdapter;
         this._wifiSettingsRow.visible = this._hasAdapter;

@@ -1792,7 +1792,7 @@
     width: 724px;
 }
 
-.cc-spot-top {
+.cc-spot-shortcuts {
     spacing: 12px;
 }
 
@@ -2140,7 +2140,7 @@
 .cc-spot-column.cc-glass-active .cc-spot-circle {
     background-color: transparent;
     background-gradient-direction: none;
-    border: none;
+    border-color: transparent;
     box-shadow: none;
 }
 
@@ -2153,105 +2153,127 @@
     border-top-color: rgba(60, 62, 70, 0.14);
 }
 
-/* --------------------------------------------------------------------------
- * Spotlight, light text
- *
- * The text follows what is behind the glass (see #adapt() in spotlight.js): the
- * dark text above is for a bright backdrop, and this is for a dark one. The panel
- * and each circle carry `cc-spot-light` on their own.
- * -------------------------------------------------------------------------- */
+/* Spotlight system dark appearance. */
+.cc-spot-column.cc-spot-dark .cc-spot-panel,
+.cc-spot-column.cc-spot-dark .cc-spot-circle {
+    background-color: rgba(25, 27, 33, 0.94);
+    background-gradient-start: rgba(36, 38, 46, 0.97);
+    background-gradient-end: rgba(22, 24, 29, 0.94);
+    border-color: rgba(255, 255, 255, 0.16);
+    box-shadow: 0 14px 34px rgba(0, 0, 0, 0.34);
+    color: rgba(250, 250, 252, 0.97);
+}
 
-.cc-spot-panel.cc-spot-light .cc-spot-entry {
+.cc-spot-column.cc-spot-dark .cc-spot-circle:hover,
+.cc-spot-column.cc-spot-dark .cc-spot-circle:focus {
+    background-gradient-start: rgba(54, 57, 67, 0.97);
+    background-gradient-end: rgba(35, 38, 46, 0.94);
+}
+
+.cc-spot-column.cc-glass-active.cc-spot-dark .cc-spot-panel,
+.cc-spot-column.cc-glass-active.cc-spot-dark .cc-spot-circle {
+    background-color: rgba(18, 19, 24, 0.34);
+    background-gradient-direction: none;
+    border-color: transparent;
+    box-shadow: none;
+}
+
+.cc-spot-column.cc-glass-active.cc-spot-dark .cc-spot-circle:hover,
+.cc-spot-column.cc-glass-active.cc-spot-dark .cc-spot-circle:focus {
+    background-color: rgba(45, 47, 55, 0.38);
+}
+
+.cc-spot-dark .cc-spot-panel .cc-spot-entry {
     color: rgba(250, 250, 252, 0.98);
     caret-color: rgba(250, 250, 252, 0.98);
 }
 
-.cc-spot-panel.cc-spot-light .cc-spot-entry StLabel.hint-text,
-.cc-spot-panel.cc-spot-light .cc-spot-entry .hint-text {
+.cc-spot-dark .cc-spot-panel .cc-spot-entry StLabel.hint-text,
+.cc-spot-dark .cc-spot-panel .cc-spot-entry .hint-text {
     color: rgba(255, 255, 255, 0.56);
 }
 
-.cc-spot-panel.cc-spot-light .cc-spot-ghost {
+.cc-spot-dark .cc-spot-panel .cc-spot-ghost {
     color: rgba(255, 255, 255, 0.46);
 }
 
-.cc-spot-panel.cc-spot-light .cc-spot-lead-icon,
-.cc-spot-panel.cc-spot-light .cc-spot-more-icon {
+.cc-spot-dark .cc-spot-panel .cc-spot-lead-icon,
+.cc-spot-dark .cc-spot-panel .cc-spot-more-icon {
     color: rgba(255, 255, 255, 0.88);
 }
 
-.cc-spot-panel.cc-spot-light .cc-spot-lead:hover,
-.cc-spot-panel.cc-spot-light .cc-spot-more {
+.cc-spot-dark .cc-spot-panel .cc-spot-lead:hover,
+.cc-spot-dark .cc-spot-panel .cc-spot-more {
     background-color: rgba(255, 255, 255, 0.14);
 }
 
-.cc-spot-panel.cc-spot-light .cc-spot-more:hover,
-.cc-spot-panel.cc-spot-light .cc-spot-more:focus {
+.cc-spot-dark .cc-spot-panel .cc-spot-more:hover,
+.cc-spot-dark .cc-spot-panel .cc-spot-more:focus {
     background-color: rgba(255, 255, 255, 0.26);
 }
 
-.cc-spot-panel.cc-spot-light .cc-spot-badge {
+.cc-spot-dark .cc-spot-panel .cc-spot-badge {
     background-color: rgba(255, 255, 255, 0.16);
     color: rgba(255, 255, 255, 0.84);
 }
 
-.cc-spot-panel.cc-spot-light .cc-spot-body {
+.cc-spot-dark .cc-spot-panel .cc-spot-body {
     border-top-color: rgba(255, 255, 255, 0.18);
 }
 
-.cc-spot-panel.cc-spot-light .cc-spot-chip {
+.cc-spot-dark .cc-spot-panel .cc-spot-chip {
     background-color: rgba(255, 255, 255, 0.16);
     border-color: rgba(255, 255, 255, 0.30);
     color: rgba(255, 255, 255, 0.92);
 }
 
-.cc-spot-panel.cc-spot-light .cc-spot-chip:hover,
-.cc-spot-panel.cc-spot-light .cc-spot-chip:focus {
+.cc-spot-dark .cc-spot-panel .cc-spot-chip:hover,
+.cc-spot-dark .cc-spot-panel .cc-spot-chip:focus {
     background-color: rgba(255, 255, 255, 0.28);
 }
 
-.cc-spot-panel.cc-spot-light .cc-spot-chip:selected {
+.cc-spot-dark .cc-spot-panel .cc-spot-chip:selected {
     background-color: rgba(10, 132, 255, 0.82);
     border-color: rgba(10, 132, 255, 0.90);
     color: #ffffff;
 }
 
-.cc-spot-panel.cc-spot-light .cc-spot-row,
-.cc-spot-panel.cc-spot-light .cc-spot-app {
+.cc-spot-dark .cc-spot-panel .cc-spot-row,
+.cc-spot-dark .cc-spot-panel .cc-spot-app {
     color: rgba(250, 250, 252, 0.97);
 }
 
-.cc-spot-panel.cc-spot-light .cc-spot-app:hover,
-.cc-spot-panel.cc-spot-light .cc-spot-app:focus {
+.cc-spot-dark .cc-spot-panel .cc-spot-app:hover,
+.cc-spot-dark .cc-spot-panel .cc-spot-app:focus {
     background-color: rgba(255, 255, 255, 0.12);
 }
 
-.cc-spot-panel.cc-spot-light .cc-spot-row:selected {
+.cc-spot-dark .cc-spot-panel .cc-spot-row:selected {
     background-color: rgba(255, 255, 255, 0.22);
 }
 
-.cc-spot-panel.cc-spot-light .cc-spot-app:selected {
+.cc-spot-dark .cc-spot-panel .cc-spot-app:selected {
     background-color: rgba(255, 255, 255, 0.16);
     border-color: rgba(255, 255, 255, 0.55);
 }
 
-.cc-spot-panel.cc-spot-light .cc-spot-row-subtitle {
+.cc-spot-dark .cc-spot-panel .cc-spot-row-subtitle {
     color: rgba(255, 255, 255, 0.64);
 }
 
-.cc-spot-panel.cc-spot-light .cc-spot-empty {
+.cc-spot-dark .cc-spot-panel .cc-spot-empty {
     color: rgba(255, 255, 255, 0.68);
 }
 
-.cc-spot-panel.cc-spot-light .cc-spot-error {
+.cc-spot-dark .cc-spot-panel .cc-spot-error {
     color: rgba(255, 176, 168, 0.92);
 }
 
-.cc-spot-panel.cc-spot-light .cc-spot-divider {
+.cc-spot-dark .cc-spot-panel .cc-spot-divider {
     background-color: rgba(255, 255, 255, 0.20);
 }
 
-.cc-spot-circle.cc-spot-light .cc-spot-circle-icon {
+.cc-spot-dark .cc-spot-circle .cc-spot-circle-icon {
     color: rgba(255, 255, 255, 0.94);
 }
 
@@ -2314,4 +2336,73 @@
     background-image: none !important;
     border: none !important;
     box-shadow: none !important;
+}
+
+/* Network status uses a single glass surface with an appearance-specific tint. */
+.popup-menu-content.cc-menu.cc-glyph-menu.cc-network-menu {
+    border-radius: 16px;
+}
+
+.popup-menu-content.cc-menu.cc-glyph-menu.cc-network-menu.cc-status-glass-active.cc-status-theme-light,
+.popup-menu-content.cc-menu.cc-glyph-menu.cc-network-menu.cc-status-glass-active.cc-status-theme-dark {
+    background-color: transparent;
+    border: none;
+}
+
+.popup-menu-content.cc-menu.cc-glyph-menu.cc-network-compact {
+    width: 200px;
+    padding: 6px;
+}
+
+.cc-network-compact .macos-control-center {
+    spacing: 3px;
+}
+
+.cc-network-compact .cc-wifi-connection {
+    padding: 4px 8px;
+}
+
+.cc-network-compact .cc-wifi-separator {
+    margin: 0 7px;
+}
+
+/* Keep the Ethernet labels the same color from the first frame. */
+.cc-network-menu.cc-network-compact.cc-status-theme-light .cc-wifi-connection,
+.cc-network-menu.cc-network-compact.cc-status-theme-light .cc-wifi-settings-row {
+    color: #000000;
+    text-shadow: 0 1px 2px rgba(255, 255, 255, 0.26);
+}
+
+.cc-network-compact.cc-status-theme-light .cc-wifi-separator {
+    background-color: rgba(0, 0, 0, 0.22);
+}
+
+.cc-network-compact .cc-wifi-settings-row {
+    min-height: 28px;
+    padding: 0 8px;
+    border-radius: 7px;
+}
+
+.cc-network-compact.cc-status-theme-dark .cc-wifi-connection,
+.cc-network-compact.cc-status-theme-dark .cc-wifi-settings-row {
+    color: rgba(255, 255, 255, 0.96);
+}
+
+.cc-network-compact .cc-wifi-settings-row:hover,
+.cc-network-compact .cc-wifi-settings-row:focus {
+    background-color: -st-accent-color;
+    color: -st-accent-fg-color;
+}
+
+.cc-network-menu.cc-status-theme-light.cc-network-bright-text .cc-wifi-connection,
+.cc-network-menu.cc-status-theme-light.cc-network-bright-text .cc-wifi-settings-row,
+.cc-network-menu.cc-status-theme-light.cc-network-bright-text .cc-pill-title,
+.cc-network-menu.cc-status-theme-light.cc-network-bright-text .cc-gallery-row-title,
+.cc-network-menu.cc-status-theme-light.cc-network-bright-text .cc-gallery-row-icon,
+.cc-network-menu.cc-status-theme-light.cc-network-bright-text .cc-status-hint {
+    color: rgba(255, 255, 255, 0.96);
+}
+
+.cc-network-menu.cc-status-theme-light.cc-network-bright-text .cc-wifi-separator {
+    background-color: rgba(255, 255, 255, 0.22);
 }

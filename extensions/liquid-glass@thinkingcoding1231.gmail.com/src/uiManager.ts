@@ -674,42 +674,11 @@ export class UIManager {
       this._animationInterval = this._settings.get_int(this._key('animation-interval-ms'));
     });
 
-    connectSetting(this._key('tint-color'), () => {
-      if (this.glass) {
-        let colorArray = hexToColorArray(this._settings.get_string(this._key('tint-color')));
-        this.glass.setTintColor(...colorArray);
-      }
-    });
-
-    connectSetting(this._key('tint-strength'), () => {
-      if (this.glass) {
-        this.glass.setTintStrength(this._settings.get_double(this._key('tint-strength')));
-      }
-    });
-
-    connectSetting(this._key('blur-radius'), () => {
-      if (this.glass) {
-        this.glass.setBlurRadius(this._settings.get_int(this._key('blur-radius')));
-      }
-    });
-
-    connectSetting(this._key('brightness'), () => {
-      if (this.glass) {
-        this.glass.setBrightness(this._settings.get_double(this._key('brightness')));
-      }
-    });
-
-    connectSetting(this._key('contrast'), () => {
-      if (this.glass) {
-        this.glass.setContrast(this._settings.get_double(this._key('contrast')));
-      }
-    });
-
-    connectSetting(this._key('saturation'), () => {
-      if (this.glass) {
-        this.glass.setSaturation(this._settings.get_double(this._key('saturation')));
-      }
-    });
+    for (const key of ['tint-color', 'tint-strength', 'blur-radius', 'brightness', 'contrast', 'saturation']) {
+      connectSetting(this._key(key), () => this._applyMenuMaterial());
+      if (this._isTopBarMenu())
+        connectSetting(`dock-${key}`, () => this._applyMenuMaterial());
+    }
 
     connectSetting(this._key('corner-radius'), () => {
       if (this.glass) {
@@ -829,23 +798,11 @@ export class UIManager {
       Main.layoutManager.uiGroup.add_child(glass);
     }
 
-    let blurRadius = this._settings.get_int(this._key('blur-radius'));
-    let tintColorStr = this._settings.get_string(this._key('tint-color'));
-    let tintStrength = this._settings.get_double(this._key('tint-strength'));
-    let brightness = this._settings.get_double(this._key('brightness'));
-    let contrast = this._settings.get_double(this._key('contrast'));
-    let saturation = this._settings.get_double(this._key('saturation'));
     this._cornerRadius = this._settings.get_double(this._key('corner-radius'));
-
     glass.setPadding(SHADER_PADDING);
-    glass.setTintColor(...hexToColorArray(tintColorStr));
-    glass.setTintStrength(tintStrength);
     glass.setCornerRadius(this._cornerRadius);
     glass.setIsDock(false);
-    glass.setBrightness(brightness);
-    glass.setContrast(contrast);
-    glass.setSaturation(saturation);
-    glass.setBlurRadius(blurRadius);
+    this._applyMenuMaterial();
 
     glass.hide();
 
@@ -1516,7 +1473,7 @@ export class UIManager {
       lens = new ContentLens();
       this.animActor.add_effect_with_name(CONTENT_LENS, lens);
     }
-    const blurRadius = this._settings.get_int(this._key('blur-radius'));
+    const blurRadius = this._settings.get_int(`${this._materialPrefix()}-blur-radius`);
     // Opened again while closing: the glass is the menu's again at once, not from the next frame.
     if (open && prev && prev.shownBlurRadius !== blurRadius) this.glass.setBlurRadius(blurRadius);
     if (open) this.glass.setAnimationScale(1);
@@ -1721,10 +1678,40 @@ export class UIManager {
     }
   }
 
-  // The shell stays dark for the default scheme too, but that scheme asks for light apps, so the cards follow it.
+  private _isTopBarMenu() {
+    const source = this.menu?.sourceActor;
+    return this._keyPrefix === 'menu' ||
+        (this._keyPrefix === 'panel-menu' && source != null && Main.panel.contains(source));
+  }
+
+  private _materialPrefix() {
+    const light = St.Settings.get().color_scheme !== St.SystemColorScheme.PREFER_DARK;
+    return light && this._isTopBarMenu() ? 'dock' : this._keyPrefix;
+  }
+
+  private _applyMenuMaterial() {
+    const glass = this.glass;
+    if (!glass) return;
+
+    // The dock and light panel menus share the optical settings. Each menu
+    // keeps its own geometry, corner radius and animation.
+    const prefix = this._materialPrefix();
+    const settings = this._settings;
+    glass.setTintColor(...hexToColorArray(settings.get_string(`${prefix}-tint-color`)));
+    glass.setTintStrength(settings.get_double(`${prefix}-tint-strength`));
+    glass.setBrightness(settings.get_double(`${prefix}-brightness`));
+    glass.setContrast(settings.get_double(`${prefix}-contrast`));
+    glass.setSaturation(settings.get_double(`${prefix}-saturation`));
+    glass.setBlurRadius(settings.get_int(`${prefix}-blur-radius`));
+  }
+
+  // The shell stays dark for the default scheme too, so the cards follow the color preference.
   private _syncStyleVariant() {
-    if (St.Settings.get().color_scheme !== St.SystemColorScheme.PREFER_DARK) this.animActor.add_style_class_name('liquid-glass-light');
-    else this.animActor.remove_style_class_name('liquid-glass-light');
+    if (St.Settings.get().color_scheme !== St.SystemColorScheme.PREFER_DARK)
+      this.animActor.add_style_class_name('liquid-glass-light');
+    else
+      this.animActor.remove_style_class_name('liquid-glass-light');
+    this._applyMenuMaterial();
   }
 
   private _restoreMenuActors() {

@@ -54,9 +54,7 @@ import {FrameLoop, glassAvailable, GlassSurface, screenRect} from './glassSurfac
 
 const LOG_PREFIX = '[macos-control-center/spotlight]';
 
-// A bright glass, under dark text.
 const SPOTLIGHT_GLASS = {
-    tint: [1, 1, 1],
     tintStrength: 0.55,
     cornerRadius: 28,
     blurRadius: 14,
@@ -74,9 +72,6 @@ const FOLLOW_MS = 220;
 // Fallback blur (no glass renderer).
 const BUBBLE_BLUR = {sigma: 26, brightness: 1.06, radius: 'full'};
 const PANEL_BLUR = {sigma: 28, brightness: 1.04, radius: 30};
-
-// How often the colour of the text is re-checked against what is behind it, ms.
-const ADAPT_INTERVAL_MS = 350;
 
 const SEARCH_DELAY_MS = 80;
 const PROVIDER_TIMEOUT_MS = 4000;
@@ -200,28 +195,19 @@ function scrollIntoView(scrollView, actor) {
 }
 
 /**
- * One element rises into place: opacity and the transform ease with different
- * curves, because an overshooting curve would push the opacity out of range.
+ * Fade in a row when switching to a different view.
  *
  * @param {Clutter.Actor} actor
  * @param {number} index position in the sequence, which sets the delay
  */
-function popIn(actor, index) {
-    const delay = index * 24;
-
+function fadeInRow(actor, index) {
     actor.remove_all_transitions();
-    actor.set({opacity: 0, translation_y: 10});
+    actor.opacity = 0;
     actor.ease({
         opacity: 255,
-        duration: 180,
-        delay,
-        mode: Clutter.AnimationMode.EASE_OUT_CUBIC,
-    });
-    actor.ease({
-        translation_y: 0,
-        duration: 340,
-        delay,
-        mode: Clutter.AnimationMode.EASE_OUT_BACK,
+        duration: 120,
+        delay: Math.min(index, 8) * 12,
+        mode: Clutter.AnimationMode.EASE_OUT_QUAD,
     });
 }
 
@@ -796,7 +782,7 @@ export class Spotlight {
     // widgets
     #backdrop = null;
     #column = null;
-    #top = null;
+    #circleRow = null;
     #panel = null;
     #header = null;
     #lead = null;
@@ -827,10 +813,9 @@ export class Spotlight {
     #token_group = null;
     #appsAsList = false;
 
-    // adaptive text
-    #adaptId = 0;
-    #adapting = false;
-    #lightText = new Map();
+    #appearanceSettings = new Gio.Settings({schema_id: 'org.gnome.desktop.interface'});
+    #appearanceChangedId = 0;
+    #darkAppearance = false;
 
     // search state
     #localGroups = [];
@@ -865,6 +850,9 @@ export class Spotlight {
         this.#files.warmUp();
 
         this.#build();
+        this.#applyAppearance();
+        this.#appearanceChangedId = this.#appearanceSettings.connect('changed::color-scheme',
+            () => this.#applyAppearance());
         this.#loadRemoteProviders();
     }
 
@@ -885,39 +873,34 @@ export class Spotlight {
             return Clutter.EVENT_PROPAGATE;
         });
 
-        this.#column = new St.BoxLayout({
+        this.#column = new St.Widget({
             style_class: 'cc-spot-column',
-            orientation: Clutter.Orientation.VERTICAL,
+            layout_manager: new Clutter.BinLayout(),
         });
 
-        // The top row holds the capsule/panel and, while Alt is held, the circles.
-        this.#top = new St.BoxLayout({
-            style_class: 'cc-spot-top',
-            orientation: Clutter.Orientation.HORIZONTAL,
-            x_expand: true,
-            reactive: true,
-            track_hover: true,
-        });
-        this.#top.connect('notify::hover', () => {
-            this.#pointerOver = this.#top.hover;
+        const panel = this.#buildPanel();
+        panel.track_hover = true;
+        panel.connect('notify::hover', () => {
+            this.#pointerOver = panel.hover;
             this.#updateCircles();
         });
+        this.#column.add_child(panel);
 
-        this.#top.add_child(this.#buildPanel());
+        // Keep the view shortcuts out of the panel's width allocation.
+        this.#circleRow = new St.BoxLayout({
+            style_class: 'cc-spot-shortcuts',
+            x_expand: true,
+            y_expand: true,
+            x_align: Clutter.ActorAlign.START,
+            y_align: Clutter.ActorAlign.START,
+            visible: false,
+        });
         for (const view of VIEWS)
-            this.#top.add_child(this.#buildCircle(view));
-
-        this.#column.add_child(this.#top);
+            this.#circleRow.add_child(this.#buildCircle(view));
+        this.#column.add_child(this.#circleRow);
 
         if (glassAvailable) {
-            this.#glass = new GlassSurface({
-                path: this.#path,
-                owner: 'spotlight',
-                group: 'spotlight',
-                material: SPOTLIGHT_GLASS,
-            });
             this.#glassLoop = new FrameLoop(() => this.#syncGlass());
-            this.#backdrop.add_child(this.#glass.actor);
 
             // The glass reads the layout before it is redone, so after a change
             // it keeps following for a moment: the ticker asks for the frames.
@@ -954,6 +937,7 @@ export class Spotlight {
             style_class: 'cc-spot-panel-content',
             orientation: Clutter.Orientation.VERTICAL,
             x_expand: true,
+            x_align: Clutter.ActorAlign.FILL,
             y_expand: true,
         });
         content.add_child(this.#buildHeader());
@@ -1012,6 +996,7 @@ export class Spotlight {
             style_class: 'cc-spot-header',
             orientation: Clutter.Orientation.HORIZONTAL,
             x_expand: true,
+            x_align: Clutter.ActorAlign.FILL,
         });
 
         // The glyph is the search icon, the icon of the view, or, with a chip
@@ -1116,7 +1101,6 @@ export class Spotlight {
             track_hover: true,
             y_align: Clutter.ActorAlign.START,
             accessible_name: `${label} (${view.key})`,
-            visible: false,
         });
 
         const host = new St.Widget({
@@ -1218,12 +1202,10 @@ export class Spotlight {
             return;
         this.#glassActive = active;
 
-        if (active) {
+        if (active)
             this.#column.add_style_class_name('cc-glass-active');
-        } else {
+        else
             this.#column.remove_style_class_name('cc-glass-active');
-            this.#resetTextColors();
-        }
 
         const setRims = actor => {
             for (const child of actor.get_children()) {
@@ -1259,98 +1241,35 @@ export class Spotlight {
         this.#setGlassActive(this.#glass.ready);
     }
 
-    /* --------------------------------------------------------- adaptive text */
+    /* ------------------------------------------------------------ appearance */
 
-    /**
-     * The colour of the text follows what is behind the glass. Every
-     * ADAPT_INTERVAL_MS the brightness under the panel and under each circle is
-     * measured (glassSurface.js) and the text is dark over a bright backdrop,
-     * light over a dark one. Only while the glass is really drawing: the fallback
-     * has a light fill of its own, which dark text suits.
-     */
-    #startAdapting() {
-        if (this.#adaptId || !this.#glass)
-            return;
-
-        this.#adaptId = GLib.timeout_add(GLib.PRIORITY_DEFAULT, ADAPT_INTERVAL_MS, () => {
-            this.#adapt().catch(e => console.warn(`${LOG_PREFIX} adapting the text failed: ${e.message}`));
-            return GLib.SOURCE_CONTINUE;
-        });
-        this.#adapt().catch(() => {});
-    }
-
-    #stopAdapting() {
-        if (this.#adaptId) {
-            GLib.source_remove(this.#adaptId);
-            this.#adaptId = 0;
-        }
-    }
-
-    async #adapt() {
-        if (this.#adapting || !this.#isOpen || !this.#glassActive || !this.#glass?.ready)
-            return;
-
-        this.#adapting = true;
-        try {
-            for (const actor of [this.#panel, ...this.#circles.values()]) {
-                if (!this.#isOpen || !actor.visible || !actor.mapped)
-                    continue;
-
-                const luminance = await this.#glass?.sampleLuminance(screenRect(actor));
-                if (luminance !== null && luminance !== undefined && this.#isOpen)
-                    this.#followBackdrop(actor, luminance);
-            }
-        } finally {
-            this.#adapting = false;
-        }
-    }
-
-    /**
-     * Picks the text colour for one bubble from the luminance behind it. The
-     * other colour has to win by 20% before the text flips, so it does not flicker
-     * on a backdrop that sits on the edge.
-     *
-     * @param {St.Widget} actor
-     * @param {number} luminance 0 (black) to 1 (white)
-     */
-    #followBackdrop(actor, luminance) {
-        const wasLight = this.#lightText.get(actor) ?? false;
-
-        // WCAG contrast of near-black (#1a1a1a) and near-white (#f2f2f2) text.
-        const darkContrast = (luminance + 0.05) / (0.0103 + 0.05);
-        const lightContrast = (0.89 + 0.05) / (luminance + 0.05);
-
-        const light = wasLight
-            ? !(darkContrast > lightContrast * 1.2)
-            : lightContrast > darkContrast * 1.2;
-        if (light === wasLight)
-            return;
-
-        this.#lightText.set(actor, light);
-        if (light)
-            actor.add_style_class_name('cc-spot-light');
+    #applyAppearance() {
+        this.#darkAppearance = this.#appearanceSettings.get_string('color-scheme') === 'prefer-dark';
+        if (this.#darkAppearance)
+            this.#column.add_style_class_name('cc-spot-dark');
         else
-            actor.remove_style_class_name('cc-spot-light');
+            this.#column.remove_style_class_name('cc-spot-dark');
 
-        if (actor === this.#circles.get(MODE_APPS))
-            setIcon(this.#circleIcons.get(MODE_APPS),
-                light ? 'ext:apps-grid' : 'ext:apps-grid-black');
+        const appsIcon = this.#darkAppearance ? 'ext:apps-grid' : 'ext:apps-grid-black';
+        setIcon(this.#circleIcons.get(MODE_APPS), appsIcon);
+        if (this.#mode === MODE_APPS && !this.#token_group)
+            setIcon(this.#leadIcon, appsIcon);
 
-        if (actor === this.#panel && this.#mode === MODE_APPS)
-            setIcon(this.#leadIcon,
-                light ? 'ext:apps-grid' : 'ext:apps-grid-black');
-    }
+        if (!glassAvailable)
+            return;
 
-    /** Back to the dark text of the fallback fill. */
-    #resetTextColors() {
-        for (const actor of [this.#panel, ...this.#circles.values()])
-            actor?.remove_style_class_name('cc-spot-light');
-        this.#lightText.clear();
-        const appsIcon = this.#circleIcons.get(MODE_APPS);
-        if (appsIcon)
-            setIcon(appsIcon, 'ext:apps-grid-black');
-        if (this.#mode === MODE_APPS && this.#leadIcon)
-            setIcon(this.#leadIcon, 'ext:apps-grid-black');
+        this.#glass?.destroy();
+        this.#setGlassActive(false);
+        this.#glass = new GlassSurface({
+            path: this.#path,
+            owner: 'spotlight',
+            group: 'spotlight',
+            material: {...SPOTLIGHT_GLASS,
+                tint: this.#darkAppearance ? [0.075, 0.083, 0.105] : [1, 1, 1]},
+        });
+        this.#backdrop.insert_child_at_index(this.#glass.actor, 0);
+        if (this.#backdrop.mapped)
+            this.#keepFollowing();
     }
 
     /* ----------------------------------------------------------- failures */
@@ -1415,10 +1334,22 @@ export class Spotlight {
         this.#backdrop.set_size(monitor.width, monitor.height);
 
         // Centred, in the upper part of the screen, like macOS.
-        const [, columnWidth] = this.#column.get_preferred_width(-1);
-        this.#column.set_position(
-            Math.round((monitor.width - columnWidth) / 2),
-            Math.round(monitor.height * 0.16));
+        const preferredWidth = this.#column.get_theme_node().get_length('width');
+        const width = Math.min(preferredWidth, monitor.width);
+        const x = Math.round((monitor.width - width) / 2);
+        this.#column.set_width(width);
+        this.#panel.set_width(width);
+        this.#column.set_position(x, Math.round(monitor.height * 0.16));
+
+        const gap = this.#circleRow.get_theme_node().get_length('spacing');
+        const buttons = this.#circleRow.get_children();
+        const shortcutsWidth = buttons.reduce((total, button) =>
+            total + button.get_preferred_width(-1)[1], gap * (buttons.length - 1));
+        const fitsBeside = x + width + gap + shortcutsWidth <= monitor.width;
+        this.#circleRow.set_translation(
+            fitsBeside ? width + gap : Math.max(0, Math.round((width - shortcutsWidth) / 2)),
+            fitsBeside ? 0 : this.#header.get_preferred_height(width)[1] + gap,
+            0);
 
         this.#resetState();
         this.#backdrop.show();
@@ -1433,24 +1364,14 @@ export class Spotlight {
         this.#isOpen = true;
 
         this.#column.remove_all_transitions();
-        // Drops in from slightly above and a touch small, overshoots, settles.
-        this.#column.set({opacity: 0, scale_x: 0.94, scale_y: 0.94, translation_y: -14});
-        this.#column.set_pivot_point(0.5, 0.0);
+        this.#column.opacity = 0;
         this.#column.ease({
             opacity: 255,
-            duration: 200,
-            mode: Clutter.AnimationMode.EASE_OUT_CUBIC,
-        });
-        this.#column.ease({
-            scale_x: 1,
-            scale_y: 1,
-            translation_y: 0,
-            duration: 440,
-            mode: Clutter.AnimationMode.EASE_OUT_BACK,
+            duration: 130,
+            mode: Clutter.AnimationMode.EASE_OUT_QUAD,
         });
 
         this.#glassLoop?.start();
-        this.#startAdapting();
         this.#entry.grab_key_focus();
     }
 
@@ -1469,9 +1390,6 @@ export class Spotlight {
         this.#column.remove_all_transitions();
         this.#column.ease({
             opacity: 0,
-            scale_x: 0.97,
-            scale_y: 0.97,
-            translation_y: -8,
             duration: 110,
             mode: Clutter.AnimationMode.EASE_IN_QUAD,
             onComplete: () => {
@@ -1479,7 +1397,6 @@ export class Spotlight {
                     return;
 
                 this.#glassLoop?.stop();
-                this.#stopAdapting();
                 this.#glass?.hide();
                 this.#backdrop.hide();
             },
@@ -1649,7 +1566,6 @@ export class Spotlight {
         // The applications and the actions need no waiting: they are matched
         // here, at once. The providers of Settings -> Search answer afterwards.
         const terms = text.trim().split(/\s+/).filter(Boolean);
-        const appearing = this.#items.length === 0;
 
         this.#terms = terms;
         this.#localGroups = this.#localSearchGroups(terms);
@@ -1659,8 +1575,8 @@ export class Spotlight {
         this.#searchDone = this.#remote.length === 0;
 
         this.#rebuildItems();
-        this.#renderChips(appearing);
-        this.#renderResults(appearing);
+        this.#renderChips();
+        this.#renderResults();
         this.#updateHints();
 
         if (this.#remote.length === 0)
@@ -1754,7 +1670,7 @@ export class Spotlight {
         this.#gridSelected = -1;
 
         this.#entry.hint_text = this.#viewLabel(this.#mode);
-        const appIconName = this.#panel?.has_style_class_name('cc-spot-light')
+        const appIconName = this.#darkAppearance
             ? 'ext:apps-grid'
             : 'ext:apps-grid-black';
         setIcon(this.#leadIcon, this.#mode === MODE_APPS
@@ -1810,31 +1726,7 @@ export class Spotlight {
         const show = (this.#altHeld || this.#pointerOver) && !this.#expanded &&
             this.#mode === MODE_SEARCH;
 
-        let index = 0;
-        for (const circle of this.#circles.values()) {
-            if (show && !circle.visible) {
-                circle.show();
-                circle.set_pivot_point(0.5, 0.5);
-                circle.set({opacity: 0, scale_x: 0.6, scale_y: 0.6});
-                circle.ease({
-                    opacity: 255,
-                    duration: 160,
-                    delay: index * 30,
-                    mode: Clutter.AnimationMode.EASE_OUT_CUBIC,
-                });
-                circle.ease({
-                    scale_x: 1,
-                    scale_y: 1,
-                    duration: 360,
-                    delay: index * 30,
-                    mode: Clutter.AnimationMode.EASE_OUT_BACK,
-                });
-            } else if (!show && circle.visible) {
-                circle.remove_all_transitions();
-                circle.hide();
-            }
-            index++;
-        }
+        this.#circleRow.visible = show;
 
         if (!show)
             this.#preview(null);
@@ -1918,18 +1810,14 @@ export class Spotlight {
             if (generation !== this.#generation || !this.#isOpen)
                 return;
 
-            // A list that was already showing results updates in place; only a list
-            // appearing from nothing plays the entrance.
-            const appearing = this.#items.length === 0;
-
             this.#groups = [...groups].sort((a, b) => a.order - b.order);
             if (this.#filter && !this.#groups.includes(this.#filter))
                 this.#filter = null;
 
             this.#guard('showing the results', () => {
                 this.#rebuildItems();
-                this.#renderChips(appearing);
-                this.#renderResults(appearing);
+                this.#renderChips();
+                this.#renderResults();
                 this.#updateHints();
             });
         };
@@ -2144,7 +2032,7 @@ export class Spotlight {
             this.#entry.hint_text = '';
         } else {
             this.#token.hide();
-            const appIconName = this.#panel?.has_style_class_name('cc-spot-light')
+            const appIconName = this.#darkAppearance
                 ? 'ext:apps-grid'
                 : 'ext:apps-grid-black';
             setIcon(this.#leadIcon, this.#mode === MODE_APPS
@@ -2182,12 +2070,7 @@ export class Spotlight {
             this.#chipBox.add_child(chip);
 
             if (animate) {
-                chip.set_pivot_point(0.5, 0.5);
-                chip.set({opacity: 0, scale_x: 0.7, scale_y: 0.7});
-                chip.ease({opacity: 255, duration: 160, delay: index * 30,
-                    mode: Clutter.AnimationMode.EASE_OUT_CUBIC});
-                chip.ease({scale_x: 1, scale_y: 1, duration: 360, delay: index * 30,
-                    mode: Clutter.AnimationMode.EASE_OUT_BACK});
+                fadeInRow(chip, index);
             }
             index++;
         }
@@ -2263,7 +2146,7 @@ export class Spotlight {
         this.#gridScroll.visible = this.#gridTiles.length > 0;
 
         if (animate)
-            this.#gridColumn.get_children().forEach((line, index) => popIn(line, index));
+            this.#gridColumn.get_children().forEach((line, index) => fadeInRow(line, index));
     }
 
     /** @param {{id: string, app: Shell.App, name: string}} entry @returns {St.Button} */
@@ -2341,60 +2224,13 @@ export class Spotlight {
 
     /* -------------------------------------------------------------- results */
 
-    /** Chips of the search view: one per provider that answered. @param {boolean} [animate] */
-    #renderChips(animate = false) {
+    #renderChips() {
         if (this.#mode === MODE_APPS)
             return;
 
+        // Main search uses a single list without source chips.
         this.#chipBox.destroy_all_children();
-
-        // Local change: no source chips (All / Applications / Actions / ...).
         this.#chipBox.hide();
-        return;
-
-        if (this.#groups.length < 2) {
-            this.#chipBox.hide();
-            return;
-        }
-
-        let chipIndex = 0;
-        const addChip = (label, group) => {
-            const chip = new St.Button({
-                style_class: 'cc-spot-chip',
-                can_focus: false,
-                reactive: true,
-                track_hover: true,
-                label,
-            });
-            if (this.#filter === group)
-                chip.add_style_pseudo_class('selected');
-
-            attachBlur(chip, {sigma: 10, brightness: 1.0, radius: 'full'});
-            chip.connect('clicked', () => {
-                this.#filter = group;
-                this.#rebuildItems();
-                this.#renderChips();
-                this.#renderResults(true);
-                this.#updateHints();
-            });
-            this.#chipBox.add_child(chip);
-
-            if (animate) {
-                chip.set_pivot_point(0.5, 0.5);
-                chip.set({opacity: 0, scale_x: 0.7, scale_y: 0.7});
-                chip.ease({opacity: 255, duration: 160, delay: chipIndex * 40,
-                    mode: Clutter.AnimationMode.EASE_OUT_CUBIC});
-                chip.ease({scale_x: 1, scale_y: 1, duration: 360, delay: chipIndex * 40,
-                    mode: Clutter.AnimationMode.EASE_OUT_BACK});
-            }
-            chipIndex++;
-        };
-
-        addChip(this.#gettext('All'), null);
-        for (const group of this.#groups)
-            addChip(this.#groupName(group), group);
-
-        this.#chipBox.show();
     }
 
     /** The line shown when the list is empty, or null for nothing at all. */
@@ -2415,11 +2251,13 @@ export class Spotlight {
         case MODE_APPS:
             return this.#gettext('No matching applications');
         default:
-            return typed && this.#searchDone ? this.#gettext('No Results') : null;
+            if (!typed)
+                return null;
+            return this.#searchDone ? this.#gettext('No Results') : this.#gettext('Searching…');
         }
     }
 
-    /** @param {boolean} [animate] whether the rows rise into place one after another */
+    /** @param {boolean} [animate] whether the rows fade in */
     #renderResults(animate = false) {
         this.#renderResultsCore(animate);
         this.#updateExpanded();
@@ -2447,12 +2285,6 @@ export class Spotlight {
         attachBlur(this.#panel, wanted ? PANEL_BLUR : BUBBLE_BLUR);
 
         this.#body.visible = wanted;
-        if (wanted) {
-            this.#body.remove_all_transitions();
-            this.#body.set({opacity: 0, translation_y: -8});
-            this.#body.ease({opacity: 255, duration: 180, mode: Clutter.AnimationMode.EASE_OUT_CUBIC});
-            this.#body.ease({translation_y: 0, duration: 360, mode: Clutter.AnimationMode.EASE_OUT_BACK});
-        }
 
         this.#updateCircles();
     }
@@ -2488,7 +2320,7 @@ export class Spotlight {
             item.row = this.#createRow(item);
             this.#resultList.add_child(item.row);
             if (animate)
-                popIn(item.row, index);
+                fadeInRow(item.row, index);
         });
 
         this.#resultScroll.show();
@@ -2652,7 +2484,7 @@ export class Spotlight {
         }
         this.#remote = [];
 
-        this.#stopAdapting();
+        this.#appearanceSettings.disconnect(this.#appearanceChangedId);
         this.#files.destroy();
         this.#clipboard.destroy();
 
@@ -2675,7 +2507,7 @@ export class Spotlight {
         this.#backdrop?.destroy();
         this.#backdrop = null;
         this.#column = null;
-        this.#top = null;
+        this.#circleRow = null;
         this.#panel = null;
         this.#circles.clear();
         this.#circleIcons.clear();
