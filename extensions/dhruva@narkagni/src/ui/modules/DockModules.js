@@ -39,7 +39,6 @@ import { isPanelOrFullWidth } from '../../core/LayoutMode.js';
 import AppContextMenu from '../context-menu/AppContextMenu.js';
 import { animateIconClick } from '../effects/IconClickEffect.js';
 import { buildSystemFoldersModule } from './SystemFoldersModule.js';
-import { setMagnifierPauseState } from '../magnifier/MagnifierState.js';
 import { animateMinimize, animateRestore } from '../effects/WindowEffects.js';
 import { getIndicatorProps, filterActiveWindows } from '../dock/DockRenderer.js';
 import { buildDesktopButtonModule, toggleDesktop } from './DesktopButtonModule.js';
@@ -338,11 +337,6 @@ export function buildModules(dockUI, iconSize) {
                 dockUI.actor._lastIconClickTime = Date.now();
                 animateIconClick(iconBin, Settings.clickEffect);
                 clickAction(btn);
-
-                if (dockUI.actor) {
-                    dockUI.actor._suppressZoom = false;
-                    setMagnifierPauseState(dockUI.actor, 'app-launch', false);
-                }
             } else if (buttonNum === 3) {
                 const isCtrl = (state & Clutter.ModifierType.CONTROL_MASK) !== 0;
                 if (dockUI.activeContextMenu) {

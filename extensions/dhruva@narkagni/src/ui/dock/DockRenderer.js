@@ -29,7 +29,7 @@ import { buildModules } from '../modules/DockModules.js';
 import WorkspaceFilter from '../../core/WorkspaceFilter.js';
 import { applyDynamicStyles } from './DockThemeResolver.js';
 import { minimizeOrder } from '../effects/WindowEffects.js';
-import { setupMagnification } from '../magnifier/Magnifier.js';
+import { setupMagnification } from '../magnifier/MagnifierInput.js';
 import { HYBRID_PANEL_CONFIG } from '../../core/PanelConfig.js';
 import { buildMinimizedWindowButton } from './MinimizedWindowButton.js';
 import { applyRealtimeFrame } from '../magnifier/MagnifierFrameEngine.js';
@@ -1026,10 +1026,6 @@ export function renderDock(dockUI, mode = 'incremental', forceRender = false) {
 
 export function cleanupDockRenderer(dockUI) {
     if (dockUI && dockUI.registry) {
-        if (dockUI.actor && dockUI.actor._launchTimeoutId) {
-            dockUI.registry.remove(dockUI.actor._launchTimeoutId);
-            dockUI.actor._launchTimeoutId = 0;
-        }
         if (dockUI._magnifierSetupIdleId) {
             dockUI.registry.remove(dockUI._magnifierSetupIdleId);
             dockUI._magnifierSetupIdleId = 0;

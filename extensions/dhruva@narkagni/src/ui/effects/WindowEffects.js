@@ -278,7 +278,8 @@ function _patchWm() {
     setWindowAnimationFilter(function (actor, types) {
         if (actor === _pendingActor || actor === _pendingLaunchActor || _animatingActors.includes(actor)) return false;
 
-        if (actor.meta_window && _dockUI && _dockUI.pendingLaunches.length > 0) {
+        if (Settings.minimizeEffect !== 'none' &&
+            actor.meta_window && _dockUI && _dockUI.pendingLaunches.length > 0) {
             const identity = getWindowIdentity(actor.meta_window, Shell.WindowTracker.get_default());
             if (hasPendingLaunchFor(_dockUI.pendingLaunches, identity)) return false;
         }

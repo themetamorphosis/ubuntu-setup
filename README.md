@@ -10,9 +10,11 @@ git clone https://github.com/themetamorphosis/ubuntu-setup.git ~/ubuntu-setup
 cd ~/ubuntu-setup && ./install.sh
 ```
 
+It installs the look, extensions and settings, then **asks** whether you also want the apps (listed below) and, if there's an NVIDIA GPU, the driver. Answering no keeps it look-only, and then it doesn't need `sudo` at all.
+
 Then **log out and back in** (reboot if the NVIDIA driver was installed).
 
-Options: `--no-apps` (look & feel only), `--no-nvidia`, `--extras <file-or-url>`.
+Options: `--apps` / `--no-apps` (skip the question), `--no-nvidia`, `--extras <file-or-url>`.
 Safe to re-run. Overwritten config files get a one-time `*.pre-ubuntu-setup` backup.
 
 ## What it sets up
@@ -22,8 +24,8 @@ Safe to re-run. Overwritten config files get a one-time `*.pre-ubuntu-setup` bac
 | **Look** | MacTahoe GTK/shell themes (Dark-solid), MacTahoe icons + cursor, libadwaita (GTK4) theme with overrides, SF Pro fonts\* |
 | **Extensions** | Just Perfection, macOS Control Center, Liquid Glass, Liquid Glass Widgets, AppMenu, Stage Mode Arc, Kiwi, Dhruva dock, Rounded Window Corners, User Themes, Workspace Shortcuts / App Launch, + Ubuntu's Tiling Assistant & AppIndicators |
 | **GNOME settings** | All dconf settings: keybindings (Alt+Return terminal, Alt+B browser, Alt+F fullscreen, Alt+D spotlight…), extension settings, app folders, touchpad, mutter… |
-| **Apps (apt)** | Brave, ChatGPT, Claude, GitHub CLI, kitty, mpv, Celluloid, Resources, btop, Docker, Discord |
-| **Apps (snap/flatpak)** | Steam (+ kisak-fresh graphics), Telegram, YACReader |
+| **Apps (apt)** *(optional)* | Brave, ChatGPT, Claude, GitHub CLI, kitty, mpv, Celluloid, Resources, btop, Docker, Discord |
+| **Apps (snap/flatpak)** *(optional)* | Steam (+ kisak-fresh graphics), Telegram, YACReader |
 | **Configs** | kitty, btop (tokyo-night), GTK 3/4, fontconfig, default apps (Brave, mpv, kitty), git (gh credential helper) |
 
 ## Private extras (fonts + wallpapers)

@@ -2,6 +2,7 @@ import { Extension, InjectionManager, } from 'resource:///org/gnome/shell/extens
 import { layoutManager } from 'resource:///org/gnome/shell/ui/main.js';
 import { WindowPreview } from 'resource:///org/gnome/shell/ui/windowPreview.js';
 import { WorkspaceAnimationController } from 'resource:///org/gnome/shell/ui/workspaceAnimation.js';
+import { guardDockAnimationShadows } from './dockShadowGuard.js';
 import { disableEffect, enableEffect } from './manager/event_manager.js';
 import { addShadowInOverview } from './patch/add_shadow_in_overview.js';
 import { addShadowsInWorkspaceSwitch, removeShadowsAfterWorkspaceSwitch, } from './patch/workspace_switch.js';
@@ -15,8 +16,10 @@ export default class RoundedWindowCornersReborn extends Extension {
     // them when the extension is disabled.
     #injectionManager = null;
     #windowPicker = null;
+    #stopGuardingDockShadows = null;
     #layoutManagerStartupConnection = null;
     enable() {
+        this.#stopGuardingDockShadows = guardDockAnimationShadows();
         // Initialize extension preferences
         initPrefs(this.getSettings());
         this.#injectionManager = new InjectionManager();
@@ -62,6 +65,8 @@ export default class RoundedWindowCornersReborn extends Extension {
         this.#injectionManager?.clear();
         this.#injectionManager = null;
         this.#windowPicker?.unexport();
+        this.#stopGuardingDockShadows?.();
+        this.#stopGuardingDockShadows = null;
         disableEffect();
         // Set all props to null
         this.#windowPicker = null;

@@ -19,7 +19,6 @@
 
 import St from 'gi://St';
 import Gio from 'gi://Gio';
-import GLib from 'gi://GLib';
 import Shell from 'gi://Shell';
 import Clutter from 'gi://Clutter';
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
@@ -28,19 +27,16 @@ import FolderMenu from '../folder-menu/FolderMenu.js';
 import ScrollManager from '../../core/ScrollManager.js';
 import { Settings } from '../../core/SettingsManager.js';
 import AppContextMenu from '../context-menu/AppContextMenu.js';
-import { animateIconClick } from '../effects/IconClickEffect.js';
 import { setupDragAndDrop, applyIconFilter } from '../DragDrop.js';
-import { setMagnifierPauseState } from '../magnifier/MagnifierState.js';
+import { createAppActivation } from './AppActivation.js';
 import { getIndicatorProps, filterActiveWindows } from './DockRenderer.js';
-import { animateMinimize, animateRestore } from '../effects/WindowEffects.js';
-import { hexToRgba, isActorAlive, setBoxVertical, captureActorRect } from '../../core/Utils.js';
+import { hexToRgba, isActorAlive, setBoxVertical } from '../../core/Utils.js';
 import {
     createBaseButtonContainer, createIndicatorBox, attachHoverBackground, stripIndicatorSize, syncDynamicIndicator, attachCrispIcon,
 } from './DockButtonBase.js';
 
 
 const DRAG_CANCEL_DELTA_PX = 15;
-const LAUNCH_PAUSE_TIMEOUT_MS = 150;
 
 const DEFAULT_PLATE_COLOR = 'rgba(255, 255, 255, 0.65)';
 const DEFAULT_PLATE_OPACITY = 130;
@@ -273,98 +269,7 @@ export function buildAppButton(dockUI, app, isRunning, finalActiveWindows, isFoc
     setupCommonEvents(btn, dockUI);
     ScrollManager.setupAppScroll(btn, () => app.get_windows());
 
-    btn._activateCallback = (buttonNum, state = 0) => {
-        const isCtrl = (state & Clutter.ModifierType.CONTROL_MASK) !== 0;
-        const newWindowAction = Settings.newWindowAction || 'ctrl-click';
-
-        const triggerNewWindow =
-            (newWindowAction === 'ctrl-click' && buttonNum === 1 && isCtrl) ||
-            (newWindowAction === 'middle-click' && buttonNum === 2) ||
-            (newWindowAction === 'both' && ((buttonNum === 1 && isCtrl) || buttonNum === 2));
-
-        const shouldPauseMagnifier = (buttonNum === 1) || (buttonNum === 2 && (newWindowAction === 'middle-click' || newWindowAction === 'both'));
-
-        if (shouldPauseMagnifier) {
-            setMagnifierPauseState(dockUI.actor, 'app-launch', true);
-
-            if (dockUI.actor._launchTimeoutId) {
-                dockUI.registry.remove(dockUI.actor._launchTimeoutId);
-                dockUI.actor._launchTimeoutId = 0;
-            }
-
-            dockUI.actor._launchTimeoutId = dockUI.registry.addTimeout(GLib.PRIORITY_DEFAULT, LAUNCH_PAUSE_TIMEOUT_MS, () => {
-                dockUI.actor._launchTimeoutId = 0;
-                if (!isActorAlive(dockUI.actor)) return GLib.SOURCE_REMOVE;
-
-                const owner = dockUI._launchUnpause;
-                global.stage.disconnectObject(owner);
-                global.stage.connectObject('captured-event', (_stage, event) => {
-                    if (event.type() === Clutter.EventType.MOTION) {
-                        global.stage.disconnectObject(owner);
-                        setMagnifierPauseState(dockUI.actor, 'app-launch', false);
-                    }
-                    return Clutter.EVENT_PROPAGATE;
-                }, owner);
-
-                return GLib.SOURCE_REMOVE;
-            });
-        }
-
-        if (triggerNewWindow) {
-            Main.overview.hide();
-            const appState = app.get_state();
-            if (appState === Shell.AppState.RUNNING && app.can_open_new_window && app.can_open_new_window()) {
-                app.open_new_window(-1);
-            } else {
-                app.activate();
-            }
-
-            dockUI.scheduleCursorResetBurst();
-            animateIconClick(iconBin, Settings.clickEffect);
-            return;
-        }
-
-        if (buttonNum === 1) {
-            Main.overview.hide();
-            const windows = filterActiveWindows(dockUI, app.get_windows());
-
-            animateIconClick(iconBin, Settings.clickEffect);
-
-            if (Settings.clickWindowPicker && windows.length > 1) {
-                new AppContextMenu(dockUI, app, btn, false, dockUI.openPrefsCallback, false, windows).show(dockUI.dockPosition);
-                return;
-            }
-
-            const focusWin = global.display.get_focus_window();
-            const activeWin = windows.find(w => w === focusWin);
-            const firstUnminimized = windows.find(w => !w.minimized);
-
-            if (activeWin && !activeWin.minimized) {
-                animateMinimize(activeWin, btn, dockUI.dockPosition);
-            } else if (firstUnminimized) {
-                animateRestore(firstUnminimized, btn, dockUI.dockPosition);
-            } else if (windows[0]) {
-                animateRestore(windows[0], btn, dockUI.dockPosition);
-            } else {
-                if (app.get_state() === Shell.AppState.RUNNING && app.can_open_new_window && app.can_open_new_window()) {
-                    app.open_new_window(-1);
-                } else {
-                    app.activate();
-                }
-
-                dockUI.scheduleCursorResetBurst();
-
-                dockUI.pendingLaunches.push({
-                    appId: app.get_id(),
-                    btn,
-                    iconRect: captureActorRect(btn),
-                    createdAt: Date.now(),
-                });
-            }
-        } else if (buttonNum === 3) {
-            new AppContextMenu(dockUI, app, btn, isCtrl, dockUI.openPrefsCallback).show(dockUI.dockPosition);
-        }
-    };
+    btn._activateCallback = createAppActivation(dockUI, btn, app, iconBin);
 
     return btn;
 }

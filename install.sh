@@ -2,17 +2,19 @@
 # One-click restore of my Ubuntu setup on a fresh install.
 #   git clone https://github.com/themetamorphosis/ubuntu-setup && cd ubuntu-setup && ./install.sh
 # Options:
-#   --no-apps      skip apt/snap/flatpak app installs (look & feel only)
+#   --apps         also install my apps without asking
+#   --no-apps      look & feel only, without asking
 #   --no-nvidia    skip NVIDIA driver install
 #   --extras FILE  path or URL to ubuntu-setup-extras.tar.gz (Apple fonts + wallpapers)
-# Safe to re-run.
+# With no --apps/--no-apps flag, the script asks. Safe to re-run.
 set -euo pipefail
 REPO="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 cd "$REPO"
 
-DO_APPS=1 DO_NVIDIA=1 EXTRAS="${EXTRAS:-}"
+DO_APPS="" DO_NVIDIA="" EXTRAS="${EXTRAS:-}"
 while [ $# -gt 0 ]; do
   case "$1" in
+    --apps) DO_APPS=1 ;;
     --no-apps) DO_APPS=0 ;;
     --no-nvidia) DO_NVIDIA=0 ;;
     --extras) EXTRAS="$2"; shift ;;
@@ -30,10 +32,39 @@ try()  { "$@" || { warn "failed: $*"; FAILED+=("$*"); }; }
 [ "$(id -u)" -ne 0 ] || { echo "Run as your normal user, not root/sudo."; exit 1; }
 grep -qi ubuntu /etc/os-release || warn "This doesn't look like Ubuntu — continuing anyway."
 
-say "Asking for sudo once"
-sudo -v
-# keep sudo alive for the duration of the script
-while true; do sudo -n true; sleep 50; kill -0 "$$" 2>/dev/null || exit; done 2>/dev/null &
+# ask <question> <default y|n>  -> returns 0 for yes. Uses the default when there is no terminal.
+ask() {
+  local q="$1" def="$2" hint ans
+  [ "$def" = y ] && hint="[Y/n]" || hint="[y/N]"
+  if [ ! -t 0 ]; then [ "$def" = y ]; return; fi
+  read -r -p "$(printf '\033[1;36m?\033[0m %s %s ' "$q" "$hint")" ans
+  ans="${ans:-$def}"
+  [[ "$ans" =~ ^[Yy] ]]
+}
+
+printf '\n\033[1mThis installs the MacTahoe look, GNOME extensions and settings.\033[0m\n'
+if [ -z "$DO_APPS" ]; then
+  echo
+  echo "  Optional apps:"
+  echo "    apt:     $(grep -vE '^\s*(#|$)' packages/apt.txt | tr '\n' ' ')discord"
+  echo "    snap:    $(awk '{print $1}' packages/snap.txt | tr '\n' ' ')"
+  echo "    flatpak: $(awk '{print $1}' packages/flatpak.txt | tr '\n' ' ')"
+  echo "    + adds the Brave, ChatGPT, Claude and GitHub CLI apt repositories"
+  if ask "Install these apps too?" n; then DO_APPS=1; else DO_APPS=0; fi
+fi
+if [ "$DO_APPS" = 1 ] && [ -z "$DO_NVIDIA" ]; then
+  DO_NVIDIA=0
+  if lspci 2>/dev/null | grep -qi nvidia; then
+    ask "NVIDIA GPU detected. Install the recommended NVIDIA driver?" y && DO_NVIDIA=1
+  fi
+fi
+
+if [ "$DO_APPS" = 1 ]; then
+  say "Asking for sudo once (needed to install apps)"
+  sudo -v
+  # keep sudo alive for the duration of the script
+  while true; do sudo -n true; sleep 50; kill -0 "$$" 2>/dev/null || exit; done 2>/dev/null &
+fi
 
 # ====================================================================== apps
 if [ "$DO_APPS" = 1 ]; then
@@ -63,8 +94,8 @@ if [ "$DO_APPS" = 1 ]; then
     rm -rf "$tmp"
   fi
 
-  if [ "$DO_NVIDIA" = 1 ] && lspci 2>/dev/null | grep -qi nvidia; then
-    say "NVIDIA GPU detected — installing recommended driver"
+  if [ "$DO_NVIDIA" = 1 ]; then
+    say "Installing recommended NVIDIA driver"
     try sudo ubuntu-drivers install
   fi
 

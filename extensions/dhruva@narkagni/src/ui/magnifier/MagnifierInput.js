@@ -314,10 +314,6 @@ export function setupMagnification(dockActor, settings, dockPositionGetter) {
 
             targetBtn._activateCallback(buttonNum, event.get_state());
 
-            if (buttonNum === 1) {
-                resetMagnification(dockActor, 320, true);
-            }
-
             if (dockActor._postClickTimerId && dockActor._magTimers) {
                 dockActor._magTimers.remove(dockActor._postClickTimerId);
             }
