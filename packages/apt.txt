@@ -1,0 +1,22 @@
+# One package per line. Comments allowed. Third-party repos come from apt/sources.
+# --- basics
+curl
+gnupg
+git
+make
+sassc
+flatpak
+btop
+# --- apps
+brave-browser
+chatgpt
+claude-desktop
+gh
+kitty
+mpv
+celluloid
+resources
+# --- docker
+docker.io
+docker-compose-v2
+docker-buildx

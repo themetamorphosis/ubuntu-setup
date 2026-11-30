@@ -1,0 +1,18 @@
+{
+    "name": "macOS Control Center",
+    "description": "A macOS-inspired Control Center with Wi-Fi, Bluetooth, AirDrop file sharing through LocalSend or Blip, media, Dark Mode, Focus, screen recording, brightness, volume, customizable themes and wallpapers, and editable controls.",
+    "uuid": "macos-control-center@keyunge.dev",
+    "url": "https://github.com/keyunge/macos-cc",
+    "settings-schema": "org.gnome.shell.extensions.macos-control-center",
+    "shell-version": [
+        "45",
+        "46",
+        "47",
+        "48",
+        "49",
+        "50",
+        "51"
+    ],
+    "version": 4,
+    "gettext-domain": "macos-control-center"
+}

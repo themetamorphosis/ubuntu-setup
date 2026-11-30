@@ -1,0 +1,10 @@
+{
+  "uuid": "workspace-shortcuts@local",
+  "name": "Workspace Shortcuts",
+  "description": "Create, close, and move windows between numbered workspaces. Toggle the focused window’s launch size with Alt+V.",
+  "shell-version": [
+    "50"
+  ],
+  "settings-schema": "org.gnome.shell.extensions.workspace-shortcuts",
+  "version": 4
+}

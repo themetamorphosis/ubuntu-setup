@@ -1,0 +1,10 @@
+# GSettings compiled schema
+schemas/gschemas.compiled
+__pycache__/
+
+# Editor / OS
+*.swp
+*.swo
+*~
+.DS_Store
+Thumbs.db

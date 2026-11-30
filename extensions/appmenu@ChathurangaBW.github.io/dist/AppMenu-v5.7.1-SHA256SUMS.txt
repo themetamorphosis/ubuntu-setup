@@ -1,0 +1,6 @@
+5a563866a50d359f38dbd4b47b0e2979dc7a60f2eace5afd2d3ea6cc7a72d8d7  AppMenu-e.g.o-upload-v5.7.1.zip
+56f109984e540019fa84c2ef1ed1908fa93c3650e84bf705e2ea361d41fcf596  AppMenu-v5.7.1.zip
+a474a8566fda5f8d0edd5b8408394638995b0f58a559994e6587e6f9e7c41c3a  appmenu@ChathurangaBW.github.io.zip
+bbc0e1a98c0adae7ae6cb524047e077f75841e7791a4eb9da0e01bdb836732c8  AppMenu-v5.7.1-linux.run
+bbc0e1a98c0adae7ae6cb524047e077f75841e7791a4eb9da0e01bdb836732c8  AppMenu-v5.7.1-linux.bin
+7a587956e1de5fab69f918b876393c6a3ac53e705fe52034b54c4fe560582030  appmenu_5.7.1_all.deb

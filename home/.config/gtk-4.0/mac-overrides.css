@@ -1,0 +1,3 @@
+/* Local overrides on top of MacTahoe (libadwaita 1.9 / GNOME 50) */
+/* Wider sidebars so the header title isn't squeezed by the traffic lights */
+.sidebar-pane { min-width: 280px; }

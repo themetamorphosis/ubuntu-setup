@@ -1,0 +1,173 @@
+#!/usr/bin/env bash
+# One-click restore of my Ubuntu setup on a fresh install.
+#   git clone https://github.com/themetamorphosis/ubuntu-setup && cd ubuntu-setup && ./install.sh
+# Options:
+#   --no-apps      skip apt/snap/flatpak app installs (look & feel only)
+#   --no-nvidia    skip NVIDIA driver install
+#   --extras FILE  path or URL to ubuntu-setup-extras.tar.gz (Apple fonts + wallpapers)
+# Safe to re-run.
+set -euo pipefail
+REPO="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+cd "$REPO"
+
+DO_APPS=1 DO_NVIDIA=1 EXTRAS="${EXTRAS:-}"
+while [ $# -gt 0 ]; do
+  case "$1" in
+    --no-apps) DO_APPS=0 ;;
+    --no-nvidia) DO_NVIDIA=0 ;;
+    --extras) EXTRAS="$2"; shift ;;
+    -h|--help) sed -n '2,9p' "$0"; exit 0 ;;
+    *) echo "Unknown option: $1"; exit 1 ;;
+  esac
+  shift
+done
+
+say()  { printf '\n\033[1;35m==>\033[0m \033[1m%s\033[0m\n' "$*"; }
+warn() { printf '\033[1;33m  ! %s\033[0m\n' "$*"; }
+FAILED=()
+try()  { "$@" || { warn "failed: $*"; FAILED+=("$*"); }; }
+
+[ "$(id -u)" -ne 0 ] || { echo "Run as your normal user, not root/sudo."; exit 1; }
+grep -qi ubuntu /etc/os-release || warn "This doesn't look like Ubuntu — continuing anyway."
+
+say "Asking for sudo once"
+sudo -v
+# keep sudo alive for the duration of the script
+while true; do sudo -n true; sleep 50; kill -0 "$$" 2>/dev/null || exit; done 2>/dev/null &
+
+# ====================================================================== apps
+if [ "$DO_APPS" = 1 ]; then
+  say "Adding third-party apt repositories (Brave, ChatGPT, Claude, GitHub CLI)"
+  if [ -f apt/keyrings/.paths ]; then
+    while read -r name dest; do
+      sudo install -D -m 644 "apt/keyrings/$name" "$dest"
+    done < apt/keyrings/.paths
+  fi
+  for s in apt/sources/*; do sudo install -m 644 "$s" /etc/apt/sources.list.d/; done
+
+  say "Installing apt packages"
+  sudo apt-get update
+  mapfile -t PKGS < <(grep -vE '^\s*(#|$)' packages/apt.txt)
+  # install in one go; fall back to one-by-one so one bad package doesn't stop the rest
+  sudo apt-get install -y "${PKGS[@]}" || for p in "${PKGS[@]}"; do try sudo apt-get install -y "$p"; done
+
+  say "Installing Discord (.deb from discord.com)"
+  if ! command -v discord >/dev/null; then
+    tmp="$(mktemp -d)"
+    chmod 755 "$tmp"
+    if curl -fL "https://discord.com/api/download?platform=linux&format=deb" -o "$tmp/discord.deb"; then
+      try sudo apt-get install -y "$tmp/discord.deb"
+    else
+      warn "Discord download failed"; FAILED+=("discord")
+    fi
+    rm -rf "$tmp"
+  fi
+
+  if [ "$DO_NVIDIA" = 1 ] && lspci 2>/dev/null | grep -qi nvidia; then
+    say "NVIDIA GPU detected — installing recommended driver"
+    try sudo ubuntu-drivers install
+  fi
+
+  say "Docker: adding $USER to the docker group"
+  getent group docker >/dev/null && try sudo usermod -aG docker "$USER"
+
+  say "Installing snaps"
+  while read -r name channel; do
+    [ -n "$name" ] || continue
+    snap list "$name" >/dev/null 2>&1 && continue
+    try sudo snap install "$name" --channel="${channel:-latest/stable}"
+  done < packages/snap.txt
+
+  say "Installing flatpaks"
+  try flatpak remote-add --user --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo
+  while read -r app inst; do
+    [ -n "$app" ] || continue
+    if [ "$inst" = system ]; then
+      try sudo flatpak remote-add --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo
+      try sudo flatpak install -y --noninteractive flathub "$app"
+    else
+      try flatpak install -y --user --noninteractive flathub "$app"
+    fi
+  done < packages/flatpak.txt
+fi
+
+# ====================================================================== look & feel
+say "Installing GTK/shell themes -> ~/.themes"
+mkdir -p ~/.themes && cp -a themes/. ~/.themes/
+
+say "Installing icon & cursor themes -> ~/.local/share/icons"
+mkdir -p ~/.local/share/icons && cp -a icons/. ~/.local/share/icons/
+for d in ~/.local/share/icons/MacTahoe*; do gtk-update-icon-cache -q -f "$d" 2>/dev/null || true; done
+# Cursor theme for X11/legacy apps
+mkdir -p ~/.icons && ln -sfn ~/.local/share/icons/MacTahoe-light ~/.icons/MacTahoe-light 2>/dev/null || true
+
+say "Installing GNOME Shell extensions"
+EXT_DIR=~/.local/share/gnome-shell/extensions
+mkdir -p "$EXT_DIR" && cp -a extensions/. "$EXT_DIR/"
+for s in "$EXT_DIR"/*/schemas; do [ -d "$s" ] && glib-compile-schemas "$s" 2>/dev/null || true; done
+
+say "Installing app configs (kitty, btop, gtk, fonts config, default apps...)"
+( cd home && find . -type f -o -type l ) | while read -r f; do
+  f="${f#./}"; dest="$HOME/$f"
+  if [ -e "$dest" ] && [ ! -e "$dest.pre-ubuntu-setup" ] && ! cmp -s "home/$f" "$dest"; then
+    cp -a "$dest" "$dest.pre-ubuntu-setup"   # one-time backup of the original
+  fi
+  mkdir -p "$(dirname "$dest")"
+  rm -f "$dest"
+  if [ ! -L "home/$f" ] && grep -qI '@HOME@' "home/$f"; then
+    sed "s|@HOME@|$HOME|g" "home/$f" > "$dest"   # text file with a home path
+  else
+    cp -a "home/$f" "$dest"                     # copy as-is (binaries, symlinks)
+  fi
+done
+
+# ---------------------------------------------------------------- private extras
+EXTRAS_DIR="$REPO/extras"
+if [ ! -d "$EXTRAS_DIR" ] && [ -z "$EXTRAS" ]; then
+  for c in "$REPO/ubuntu-setup-extras.tar.gz" "$HOME/ubuntu-setup-extras.tar.gz" "$HOME/Downloads/ubuntu-setup-extras.tar.gz" /media/"$USER"/*/ubuntu-setup-extras.tar.gz; do
+    [ -f "$c" ] && { EXTRAS="$c"; break; }
+  done
+fi
+if [ ! -d "$EXTRAS_DIR" ] && [ -n "$EXTRAS" ]; then
+  say "Unpacking private extras from $EXTRAS"
+  if [[ "$EXTRAS" =~ ^https?:// ]]; then
+    curl -fL "$EXTRAS" -o "$REPO/ubuntu-setup-extras.tar.gz" && EXTRAS="$REPO/ubuntu-setup-extras.tar.gz"
+  fi
+  tar -C "$REPO" -xzf "$EXTRAS" || warn "Could not unpack extras"
+fi
+if [ -d "$EXTRAS_DIR" ]; then
+  say "Installing fonts & wallpapers from extras/"
+  mkdir -p ~/.local/share/fonts ~/.local/share/backgrounds
+  cp -a "$EXTRAS_DIR/fonts/." ~/.local/share/fonts/ 2>/dev/null || true
+  cp -a "$EXTRAS_DIR/wallpapers/." ~/.local/share/backgrounds/ 2>/dev/null || true
+  fc-cache -f >/dev/null
+else
+  warn "No extras found: Apple fonts and wallpapers skipped (see README → 'Private extras')."
+fi
+
+# ---------------------------------------------------------------- GNOME settings
+say "Applying GNOME settings (dconf)"
+SETTINGS="$(mktemp)"
+sed "s|@HOME@|$HOME|g" dconf/settings.ini > "$SETTINGS"
+dconf load / < "$SETTINGS"
+rm -f "$SETTINGS"
+gsettings set org.gnome.shell disable-user-extensions false
+# If a wallpaper file is missing (no extras), fall back to Ubuntu's default
+for key in picture-uri picture-uri-dark; do
+  uri="$(gsettings get org.gnome.desktop.background $key | tr -d "'")"
+  [ -f "${uri#file://}" ] || gsettings reset org.gnome.desktop.background $key
+done
+
+# ====================================================================== done
+say "All done!"
+if [ ${#FAILED[@]} -gt 0 ]; then
+  warn "Some steps failed (re-run ./install.sh to retry):"
+  printf '    - %s\n' "${FAILED[@]}"
+fi
+cat <<'EOF'
+
+  Next steps:
+   1. LOG OUT and back in (Wayland needs this to load the GNOME extensions).
+   2. Reboot if the NVIDIA driver was installed.
+   3. Sign in to your apps (Brave, gh auth login, Discord, Telegram, Steam...).
+EOF

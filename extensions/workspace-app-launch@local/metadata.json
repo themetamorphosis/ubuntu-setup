@@ -1,0 +1,6 @@
+{
+  "uuid": "workspace-app-launch@local",
+  "name": "Workspace-aware App Launch",
+  "description": "Open multi-window apps on the current workspace when their windows are elsewhere.",
+  "shell-version": ["50"]
+}
