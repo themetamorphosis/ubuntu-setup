@@ -7,6 +7,9 @@
 // custom settings, run `zed: open default settings` from the
 // command palette (cmd-shift-p / ctrl-shift-p)
 {
+  "terminal": {
+    "font_size": 17.0
+  },
   "project_panel": {
     "dock": "left"
   },
@@ -35,8 +38,8 @@
     "show": "hide_in_full_screen",
   },
   "theme": {
-    "mode": "system",
-    "light": "Onyx Light",
+    "mode": "dark",
+    "light": "Gruvbox Light Soft",
     "dark": "Onyx Dark",
   },
 }

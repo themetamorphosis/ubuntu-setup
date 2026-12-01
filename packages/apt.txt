@@ -4,6 +4,7 @@ curl
 gnupg
 git
 make
+g++
 sassc
 flatpak
 btop

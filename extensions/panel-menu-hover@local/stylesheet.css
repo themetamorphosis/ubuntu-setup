@@ -25,7 +25,140 @@
     border-radius: 8px;
 }
 
-/* The notification list needs its own height outside the clock menu. */
+/* Keep the notification surfaces readable over both light and dark windows. */
+.popup-menu-content.panel-notifications-popover {
+    padding: 12px;
+    background-color: rgba(30, 32, 39, 0.98);
+    border: 1px solid rgba(255, 255, 255, 0.15);
+    box-shadow: 0 8px 22px rgba(0, 0, 0, 0.34);
+}
+
 .panel-notifications-area {
-    height: 420px;
+    height: 402px;
+    spacing: 10px;
+    color: #f3f4f7;
+    font-family: "SF Pro Text", sans-serif;
+}
+
+.panel-notifications-area.is-empty {
+    height: 172px;
+}
+
+.panel-notifications-heading {
+    margin: 2px 4px;
+    font-family: "SF Pro Display", sans-serif;
+    font-size: 19px;
+    font-weight: 700;
+}
+
+.panel-notifications-area .message-list {
+    width: 358px;
+    padding: 0;
+}
+
+.panel-notifications-area .message-view:ltr,
+.panel-notifications-area .message-view:rtl {
+    margin: 0;
+    -st-vfade-offset: 18px;
+}
+
+.panel-notifications-area .message-list .message-list-placeholder {
+    color: #b0b6c3;
+    font-size: 13px;
+    font-weight: 500;
+}
+
+.panel-notifications-area .message-list .message-list-placeholder > StIcon {
+    icon-size: 30px;
+    margin-bottom: 8px;
+}
+
+.popup-menu .panel-notifications-area .message,
+.popup-menu .panel-notifications-area .message:active {
+    margin: 0 0 8px;
+    padding: 7px 9px;
+    color: #d3d7e0;
+    background-color: rgba(255, 255, 255, 0.075);
+    border: 1px solid rgba(255, 255, 255, 0.09);
+    border-radius: 15px;
+    box-shadow: none;
+}
+
+.popup-menu .panel-notifications-area .message:hover,
+.popup-menu .panel-notifications-area .message:focus {
+    color: #edf0f5;
+    background-color: rgba(255, 255, 255, 0.12);
+}
+
+#notification-container .message.notification-banner {
+    width: 346px;
+    min-height: 0;
+    margin: 12px 16px;
+    padding: 9px 11px;
+    font-family: "SF Pro Text", sans-serif;
+    font-size: 13px;
+    color: #d3d7e0;
+    background-color: rgba(33, 35, 42, 0.98);
+    border: 1px solid rgba(255, 255, 255, 0.17);
+    border-radius: 18px;
+    box-shadow: 0 5px 16px rgba(0, 0, 0, 0.30);
+    text-shadow: none;
+}
+
+.panel-notifications-area .message .message-header,
+#notification-container .message .message-header {
+    color: #bfc6d4;
+    spacing: 6px;
+    font-size: 11px;
+}
+
+.panel-notifications-area .message .message-header .event-time,
+#notification-container .message .message-header .event-time {
+    color: #a6adbb;
+}
+
+.panel-notifications-area .message .message-box,
+#notification-container .message .message-box {
+    padding: 3px 4px;
+    margin: 0;
+    spacing: 7px;
+}
+
+.panel-notifications-area .message .message-title,
+#notification-container .message .message-title {
+    color: #f7f8fb;
+    font-size: 14px;
+    font-weight: 700;
+}
+
+.panel-notifications-area .message .message-box .message-icon.message-themed-icon,
+#notification-container .message .message-box .message-icon.message-themed-icon {
+    border-radius: 9px;
+    min-width: 20px;
+    min-height: 20px;
+    padding: 6px;
+    color: #cbd9fa;
+    background-color: rgba(116, 151, 230, 0.19);
+}
+
+.panel-notifications-area .notification-button,
+#notification-container .notification-button,
+.panel-notifications-area .message-list-clear-button {
+    min-height: 25px;
+    padding: 3px 11px;
+    border-radius: 9px;
+    color: #e7ebf5;
+    background-color: rgba(255, 255, 255, 0.09);
+}
+
+.panel-notifications-area .notification-button:hover,
+#notification-container .notification-button:hover,
+.panel-notifications-area .message-list-clear-button:hover {
+    background-color: rgba(255, 255, 255, 0.16);
+}
+
+.panel-notifications-area .notification-button:focus,
+#notification-container .notification-button:focus,
+.panel-notifications-area .message-list-clear-button:focus {
+    border-color: #9bbcff;
 }

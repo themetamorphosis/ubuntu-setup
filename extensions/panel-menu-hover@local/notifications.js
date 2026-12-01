@@ -29,16 +29,31 @@ export class NotificationSplit {
         this._button = new NotificationButton();
         const {menu} = this._button;
         menu.box.add_style_class_name('datemenu-popover');
+        menu.box.add_style_class_name('panel-notifications-popover');
 
         // The theme styles the list through this name.
         this._area = new St.BoxLayout({
             name: 'calendarArea',
             style_class: 'panel-notifications-area',
+            orientation: Clutter.Orientation.VERTICAL,
         });
         menu.box.add_child(this._area);
+        this._area.add_child(new St.Label({
+            text: 'Notifications',
+            style_class: 'panel-notifications-heading',
+        }));
 
         this._home.remove_child(this._list);
         this._area.add_child(this._list);
+        const view = this._list._messageView;
+        const updateEmptyState = () => {
+            if (view.empty)
+                this._area.add_style_class_name('is-empty');
+            else
+                this._area.remove_style_class_name('is-empty');
+        };
+        view.connectObject('notify::empty', updateEmptyState, this);
+        updateEmptyState();
 
         menu.actor.connectObject(
             'captured-event::button', (_, event) =>
@@ -76,6 +91,7 @@ export class NotificationSplit {
         }
 
         this._button.menu.close();
+        this._list._messageView.disconnectObject(this);
         this._area.remove_child(this._list);
         this._home.insert_child_at_index(this._list, 0);
         this._button.destroy();
