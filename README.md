@@ -25,8 +25,8 @@ Safe to re-run. Overwritten config files get a one-time `*.pre-ubuntu-setup` bac
 | **Extensions** | Just Perfection, macOS Control Center, Liquid Glass, Liquid Glass Widgets, AppMenu, Stage Mode Arc, Kiwi, Dhruva dock, Rounded Window Corners, User Themes, Workspace Shortcuts / App Launch, + Ubuntu's Tiling Assistant & AppIndicators |
 | **GNOME settings** | All dconf settings: keybindings (Alt+Return terminal, Alt+B browser, Alt+F fullscreen, Alt+D spotlight…), extension settings, app folders, touchpad, mutter… |
 | **Apps (apt)** *(optional)* | Brave, ChatGPT, Claude, GitHub CLI, kitty, mpv, Celluloid, Resources, btop, Docker, Discord |
-| **Apps (snap/flatpak)** *(optional)* | Steam (+ kisak-fresh graphics), Telegram, YACReader |
-| **Configs** | kitty, btop (tokyo-night), GTK 3/4, fontconfig, default apps (Brave, mpv, kitty), git (gh credential helper) |
+| **Apps (snap/flatpak)** *(optional)* | Zed editor, Steam (+ kisak-fresh graphics), Telegram, YACReader |
+| **Configs** | Zed (Onyx theme, VSCode keymap), kitty, btop (tokyo-night), GTK 3/4, fontconfig, default apps (Brave, mpv, kitty), git (gh credential helper) |
 
 ## Private extras (fonts + wallpapers)
 

@@ -346,6 +346,25 @@ const BLUEZ_ADAPTER_IFACE = 'org.bluez.Adapter1';
 const BLUEZ_DEVICE_IFACE = 'org.bluez.Device1';
 const OBJECT_MANAGER_IFACE = 'org.freedesktop.DBus.ObjectManager';
 
+export async function getBluezManagedObjects() {
+    // Without the kernel Bluetooth class, systemd skips the service.
+    const hasBluetoothClass = GLib.file_test('/sys/class/bluetooth', GLib.FileTest.IS_DIR);
+    const flags = hasBluetoothClass ? Gio.DBusCallFlags.NONE : Gio.DBusCallFlags.NO_AUTO_START;
+    try {
+        const reply = await Gio.DBus.system.call(
+            BLUEZ_NAME, BLUEZ_PATH, OBJECT_MANAGER_IFACE, 'GetManagedObjects',
+            null, new GLib.VariantType('(a{oa{sa{sv}}})'), flags, 3000, null);
+        const [objects] = reply.deepUnpack();
+        return objects ?? {};
+    } catch (error) {
+        if (!error.matches(Gio.DBusError, Gio.DBusError.NAME_HAS_NO_OWNER) &&
+            !error.matches(Gio.DBusError, Gio.DBusError.SERVICE_UNKNOWN))
+            console.warn(`${LOG_PREFIX} BlueZ unavailable: ${error.message}`);
+        return {};
+    }
+}
+
+
 const MPRIS_PREFIX = 'org.mpris.MediaPlayer2.';
 const MPRIS_PATH = '/org/mpris/MediaPlayer2';
 const MPRIS_PLAYER_IFACE = 'org.mpris.MediaPlayer2.Player';
@@ -2902,19 +2921,8 @@ export class ControlCenterPanel extends PanelMenu.Button {
 
     /** @returns {Promise<string|null>} object path of the first BlueZ adapter */
     async _findAdapterPath() {
-        try {
-            const reply = await Gio.DBus.system.call(
-                BLUEZ_NAME, BLUEZ_PATH, OBJECT_MANAGER_IFACE, 'GetManagedObjects',
-                null, new GLib.VariantType('(a{oa{sa{sv}}})'),
-                Gio.DBusCallFlags.NONE, -1, null);
-            const [objects] = reply.deepUnpack();
-
-            return Object.keys(objects)
-                .find(path => BLUEZ_ADAPTER_IFACE in objects[path]) ?? null;
-        } catch (e) {
-            console.warn(`${LOG_PREFIX} BlueZ unavailable: ${e.message}`);
-            return null;
-        }
+        const objects = await getBluezManagedObjects();
+        return Object.keys(objects).find(path => BLUEZ_ADAPTER_IFACE in objects[path]) ?? null;
     }
 
     async _initBluetooth() {
@@ -5469,18 +5477,7 @@ export class BluetoothStatusIndicator extends CCStatusIndicator {
 
     /** @returns {Promise<object>} BlueZ's managed objects, or an empty object */
     async _getManagedObjects() {
-        try {
-            const reply = await Gio.DBus.system.call(
-                BLUEZ_NAME, BLUEZ_PATH, OBJECT_MANAGER_IFACE, 'GetManagedObjects',
-                null, new GLib.VariantType('(a{oa{sa{sv}}})'),
-                Gio.DBusCallFlags.NONE, -1, null);
-            const [objects] = reply.deepUnpack();
-
-            return objects ?? {};
-        } catch (e) {
-            console.warn(`${LOG_PREFIX} BlueZ unavailable: ${e.message}`);
-            return {};
-        }
+        return getBluezManagedObjects();
     }
 
     _sync() {

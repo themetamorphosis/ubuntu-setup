@@ -103,10 +103,10 @@ if [ "$DO_APPS" = 1 ]; then
   getent group docker >/dev/null && try sudo usermod -aG docker "$USER"
 
   say "Installing snaps"
-  while read -r name channel; do
+  while read -r name channel confinement; do
     [ -n "$name" ] || continue
     snap list "$name" >/dev/null 2>&1 && continue
-    try sudo snap install "$name" --channel="${channel:-latest/stable}"
+    try sudo snap install "$name" --channel="${channel:-latest/stable}" ${confinement:+--classic}
   done < packages/snap.txt
 
   say "Installing flatpaks"

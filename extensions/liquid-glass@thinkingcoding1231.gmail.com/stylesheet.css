@@ -558,3 +558,13 @@
 .background-menu .liquid-glass-menu-root.liquid-glass-light .popup-menu-item:active {
     background-color: rgba(0, 0, 0, 0.10) !important;
 }
+
+.liquid-glass-menu-root.liquid-glass-system-accent .calendar-today,
+.liquid-glass-menu-root.liquid-glass-system-accent .calendar-today:hover,
+.liquid-glass-menu-root.liquid-glass-system-accent .calendar-today:active,
+.liquid-glass-menu-root.liquid-glass-system-accent .calendar-today:checked,
+.liquid-glass-menu-root.liquid-glass-system-accent .calendar-today:selected,
+.liquid-glass-menu-root.liquid-glass-system-accent .calendar-today:focus {
+    background-color: -st-accent-color !important;
+    color: -st-accent-fg-color !important;
+}

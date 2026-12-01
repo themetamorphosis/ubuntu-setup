@@ -14,6 +14,7 @@ import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 import * as MessageTray from 'resource:///org/gnome/shell/ui/messageTray.js';
 import { hexToColorArray, startSyncLoop, stopStageLoop } from '../animation.js';
 import { accentColors, watchAccentColor, coglContext } from '../shellVersion.js';
+import { isActorValid } from '../actors.js';
 import { iconStyleColors, iconStyleUniforms } from './styleColors.js';
 import { LENS_SIZE, MAP_SIZE } from './styleMap.js';
 import { WorkerProcess } from '../workers/workerProcess.js';
@@ -228,6 +229,9 @@ export class IconStyler {
     }
 
     _scan(actor, root, surface, watched) {
+        if (!isActorValid(actor))
+            return;
+
         if (actor instanceof St.Icon) {
             const appId = appIdOf(actor);
             if (appId && !this._styled.has(actor))

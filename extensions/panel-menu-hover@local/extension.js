@@ -59,10 +59,25 @@ export default class PanelMenuHover extends Extension {
             this._update();
             return GLib.SOURCE_CONTINUE;
         });
+        this._panelDestroyId = Main.panel.connect('destroy', () => {
+            this._panelDestroyId = 0;
+            this._stopTimer();
+        });
+    }
+
+    _stopTimer() {
+        if (this._timer) {
+            GLib.source_remove(this._timer);
+            this._timer = 0;
+        }
     }
 
     disable() {
-        GLib.source_remove(this._timer);
+        this._stopTimer();
+        if (this._panelDestroyId) {
+            Main.panel.disconnect(this._panelDestroyId);
+            this._panelDestroyId = 0;
+        }
         this._restoreAppleMenu();
         if (this._hoverMenu?.isOpen)
             this._hoverMenu.close(PopupAnimation.NONE);

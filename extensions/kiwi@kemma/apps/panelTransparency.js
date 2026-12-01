@@ -33,6 +33,11 @@ let themeChangedIdleId = 0; // one-shot idle after a stylesheet swap
 let ownBackground = ''; // background declaration we keep on the panel
 let panelStyleSignal;
 let themeContextSignal;
+let panelDestroySignal;
+
+function panelReady() {
+    return Boolean(panelDestroySignal && Main.panel.get_stage());
+}
 
 // Adaptive foreground state
 let bgSettings;
@@ -512,6 +517,8 @@ function _isFullscreenActive() {
 // background and exposing the opaque theme colour. Keep what the shell wrote
 // and put our declaration back, synchronously, so no frame paints without it.
 function setPanelBackground(declaration) {
+    if (!panelReady())
+        return;
     const panel = Main.panel;
     ownBackground = declaration;
 
@@ -532,7 +539,8 @@ function _cancelNoTransitionIdle() {
 
 function updatePanelStyle(alpha = null) {
     const panel = Main.panel;
-    if (isUpdatingStyle) return;
+    if (isUpdatingStyle || !panelReady())
+        return;
     isUpdatingStyle = true;
     
     try {
@@ -804,6 +812,8 @@ function setupSignals() {
                 // One frame later, so the write above is also transition-free
                 noTransitionIdleId = GLib.idle_add(GLib.PRIORITY_DEFAULT, () => {
                     noTransitionIdleId = 0;
+                    if (!panelReady())
+                        return GLib.SOURCE_REMOVE;
                     Main.panel.remove_style_class_name('kiwi-panel-no-transition');
                     return GLib.SOURCE_REMOVE;
                 });
@@ -818,6 +828,8 @@ function forceThemeUpdate() {
         GLib.Source.remove(themeUpdateIdleId);
     themeUpdateIdleId = GLib.idle_add(GLib.PRIORITY_DEFAULT, () => {
         themeUpdateIdleId = 0;
+        if (!panelReady())
+            return GLib.SOURCE_REMOVE;
         ownBackground = '';
         panel.style = null;
         updatePanelStyle();
@@ -848,6 +860,14 @@ export function enable(_settings) {
     settings = _settings;
 
     originalStyle = Main.panel.get_style();
+    panelDestroySignal = Main.panel.connect('destroy', () => {
+        panelDestroySignal = 0;
+        panelStyleSignal = null;
+        if (safetyIntervalId) {
+            GLib.Source.remove(safetyIntervalId);
+            safetyIntervalId = null;
+        }
+    });
     panelStyleSignal = Main.panel.connect('notify::style', () => {
         if (ownBackground)
             setPanelBackground(ownBackground);
@@ -961,16 +981,22 @@ export function disable() {
     // Destroy blur effect
     destroyBlurEffect();
 
-    // Remove CSS classes and give the panel its pre-Kiwi style back
     const panel = Main.panel;
-    panel.remove_style_class_name('kiwi-panel-fullscreen');
-    panel.remove_style_class_name('kiwi-panel-color-inherit');
-    panel.remove_style_class_name('kiwi-panel-no-transition');
-    clearForegroundContrast();
-    // Only hand back a style we saved; never clobber another extension's
-    if (originalStyle !== undefined)
-        restorePanelStyle();
+    if (panelReady()) {
+        // Remove CSS classes and give the panel its pre-Kiwi style back
+        panel.remove_style_class_name('kiwi-panel-fullscreen');
+        panel.remove_style_class_name('kiwi-panel-color-inherit');
+        panel.remove_style_class_name('kiwi-panel-no-transition');
+        clearForegroundContrast();
+        // Only hand back a style we saved; never clobber another extension's
+        if (originalStyle !== undefined)
+            restorePanelStyle();
+    }
 
+    if (panelDestroySignal) {
+        panel.disconnect(panelDestroySignal);
+        panelDestroySignal = 0;
+    }
     settings = null;
     originalStyle = undefined;
     lastForcedAlpha = null;

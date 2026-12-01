@@ -250,18 +250,20 @@ export class UIManager {
         this._springDamping = this._settings.get_double(this._key('spring-damping'));
         this._springMass = this._settings.get_double(this._key('spring-mass'));
         this._springScale.updateParams(this._springStiffness, this._springDamping, this._springMass);
-        this._interfaceSettings = new Gio.Settings({ schema_id: 'org.gnome.desktop.interface' });
-        // The theme context picks up the new accent color a moment later.
-        this._accentColorSignalId = this._interfaceSettings.connect('changed::accent-color', () => {
-            if (this._accentColorTimeoutId)
-                GLib.Source.remove(this._accentColorTimeoutId);
-            this._accentColorTimeoutId = GLib.timeout_add(GLib.PRIORITY_DEFAULT, 200, () => {
-                this._accentColorTimeoutId = 0;
-                this._applySystemAccentColor();
-                return GLib.SOURCE_REMOVE;
+        if (this._ownsAccentCss && !accentColors()) {
+            this._interfaceSettings = new Gio.Settings({ schema_id: 'org.gnome.desktop.interface' });
+            // The theme context picks up the new accent color a moment later.
+            this._accentColorSignalId = this._interfaceSettings.connect('changed::accent-color', () => {
+                if (this._accentColorTimeoutId)
+                    GLib.Source.remove(this._accentColorTimeoutId);
+                this._accentColorTimeoutId = GLib.timeout_add(GLib.PRIORITY_DEFAULT, 200, () => {
+                    this._accentColorTimeoutId = 0;
+                    this._applySystemAccentColor();
+                    return GLib.SOURCE_REMOVE;
+                });
             });
-        });
-        this._applySystemAccentColor();
+            this._applySystemAccentColor();
+        }
         if (this._settings.get_boolean(this._enableKey)) {
             this._applyEffect();
         }
@@ -665,6 +667,8 @@ export class UIManager {
         this.targetActor.add_style_class_name('liquid-glass-transparent');
         this.animActor.add_style_class_name('liquid-glass-transparent');
         this.animActor.add_style_class_name('liquid-glass-menu-root');
+        if (accentColors())
+            this.animActor.add_style_class_name('liquid-glass-system-accent');
         this._syncStyleVariant();
         const settings = St.Settings.get();
         this._signals.push({ target: settings, id: settings.connect('notify::color-scheme', () => this._syncStyleVariant()) });
@@ -1630,13 +1634,14 @@ export class UIManager {
         if (!this._actorDestroyed && this.animActor) {
             this.animActor.remove_style_class_name('liquid-glass-transparent');
             this.animActor.remove_style_class_name('liquid-glass-menu-root');
+            this.animActor.remove_style_class_name('liquid-glass-system-accent');
             this.animActor.remove_style_class_name('liquid-glass-light');
             this.animActor.translation_x = 0;
             this.animActor.translation_y = 0;
             this.animActor.set_scale(1.0, 1.0);
             this.animActor.opacity = 255;
         }
-        if (this._dynamicCssFile) {
+        if (this._dynamicCssFile && !this._actorDestroyed) {
             const themeContext = St.ThemeContext.get_for_stage(global.stage);
             const theme = themeContext.get_theme();
             theme.unload_stylesheet(this._dynamicCssFile);

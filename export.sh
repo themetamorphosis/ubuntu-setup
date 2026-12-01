@@ -36,6 +36,8 @@ HOME_FILES=(
   .config/xdg-terminals.list
   .config/dhruva@narkagni
   .local/share/dhruva@narkagni
+  .config/zed/settings.json
+  .config/zed/themes
 )
 for f in "${HOME_FILES[@]}"; do
   [ -e "$HOME/$f" ] || { echo "  skip (missing): $f"; continue; }
@@ -65,7 +67,7 @@ dconf dump / | awk -v ds="$DROP_SECTIONS" -v dk="$DROP_KEYS" '
 say "Package lists"
 mkdir -p packages
 # Snaps you installed yourself (not Ubuntu's defaults/runtimes)
-snap list 2>/dev/null | awk 'NR>1 {print $1, $4}' \
+snap list 2>/dev/null | awk 'NR>1 {print $1, $4, ($6 ~ /classic/ ? "classic" : "")}' \
   | grep -vE '^(bare|core[0-9]*|snapd|snapd-desktop-integration|gnome-[0-9a-z-]+|gtk-common-themes|mesa-[0-9]+|firefox|firmware-updater|desktop-security-center|prompting-client|snap-store|hwctl) ' \
   > packages/snap.txt || true
 # Flatpaks (user + system)
