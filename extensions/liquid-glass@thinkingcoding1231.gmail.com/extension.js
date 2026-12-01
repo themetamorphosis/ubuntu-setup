@@ -75,6 +75,11 @@ export default class LiquidGlassExtension extends Extension {
 
     this._desktopLayer = new DesktopLayer(path, this._settings, this._logger, () => this.openPreferences());
     this._desktopLayer.setup();
+    // Shell does not disable extensions on logout. Release desktop-item
+    // resources separately because Shell already owns destruction of the menu.
+    this._shutdownId = global.connect('shutdown', () => {
+      this._desktopLayer?.releaseItems();
+    });
 
     this._iconStyler = new IconStyler(path, this._settings, this._logger);
     this._iconStyler.setup();
@@ -174,6 +179,10 @@ export default class LiquidGlassExtension extends Extension {
     this._hiddenClockGlass?.cleanup();
     this._hiddenClockGlass = null;
 
+    if (this._shutdownId) {
+      global.disconnect(this._shutdownId);
+      this._shutdownId = 0;
+    }
     this._desktopLayer?.cleanup();
     this._desktopLayer = null;
 

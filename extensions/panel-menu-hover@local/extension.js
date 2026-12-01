@@ -10,7 +10,8 @@ import {Ornament, PopupMenu} from 'resource:///org/gnome/shell/ui/popupMenu.js';
 
 import {NotificationSplit} from './notifications.js';
 
-const CHECK_INTERVAL_MS = 40;
+const ACTIVE_CHECK_MS = 40;
+const IDLE_CHECK_MS = 125;
 const OPEN_DELAY_US = 120_000;
 const CLOSE_DELAY_US = 240_000;
 const APPLE_MENU_ROLE = 'appmenu@ChathurangaBW.github.io-0';
@@ -55,13 +56,28 @@ export default class PanelMenuHover extends Extension {
         this._appleActor = null;
         this._notifications = new NotificationSplit();
         this._notifications.enable();
-        this._timer = GLib.timeout_add(GLib.PRIORITY_DEFAULT, CHECK_INTERVAL_MS, () => {
-            this._update();
-            return GLib.SOURCE_CONTINUE;
+        this._scheduleCheck(ACTIVE_CHECK_MS);
+        this._panelEnterId = Main.panel.connect('enter-event', () => {
+            this._scheduleCheck(0);
+            return Clutter.EVENT_PROPAGATE;
         });
         this._panelDestroyId = Main.panel.connect('destroy', () => {
             this._panelDestroyId = 0;
+            this._panelEnterId = 0;
             this._stopTimer();
+        });
+    }
+
+    _scheduleCheck(delay) {
+        this._stopTimer();
+        this._timer = GLib.timeout_add(GLib.PRIORITY_DEFAULT, delay, () => {
+            this._timer = 0;
+            const pointer = global.get_pointer();
+            this._update(pointer);
+            const [x, y] = pointer;
+            const busy = this._hoverMenu || containsPoint(Main.panel, x, y);
+            this._scheduleCheck(busy ? ACTIVE_CHECK_MS : IDLE_CHECK_MS);
+            return GLib.SOURCE_REMOVE;
         });
     }
 
@@ -74,6 +90,10 @@ export default class PanelMenuHover extends Extension {
 
     disable() {
         this._stopTimer();
+        if (this._panelEnterId) {
+            Main.panel.disconnect(this._panelEnterId);
+            this._panelEnterId = 0;
+        }
         if (this._panelDestroyId) {
             Main.panel.disconnect(this._panelDestroyId);
             this._panelDestroyId = 0;
@@ -153,9 +173,8 @@ export default class PanelMenuHover extends Extension {
         return false;
     }
 
-    _update() {
+    _update([x, y, modifiers]) {
         this._alignAppleMenu();
-        const [x, y, modifiers] = global.get_pointer();
         const now = GLib.get_monotonic_time();
         const active = Main.panel.menuManager.activeMenu;
         const menu = Main.sessionMode.isLocked ? null : this._menuAt(x, y);

@@ -1,3 +1,6 @@
 /* Local overrides on top of MacTahoe (libadwaita 1.9 / GNOME 50) */
 /* Wider sidebars so the header title isn't squeezed by the traffic lights */
 .sidebar-pane { min-width: 280px; }
+
+/* An empty tab box must have a nonnegative minimum width. */
+tabbar tabbox { margin-left: 0; margin-right: 0; }

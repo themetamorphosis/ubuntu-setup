@@ -55,8 +55,8 @@ class SpotlightPanelButton extends PanelMenu.Button {
         });
         this.add_child(this._panelIcon);
         this._syncPanelIconTone();
-        this._panelStyleSignal = Main.panel.connect('style-changed',
-            () => this._syncPanelIconTone());
+        Main.panel.connectObject('style-changed',
+            () => this._syncPanelIconTone(), this._panelIcon);
     }
 
     _syncPanelIconTone() {
@@ -68,10 +68,7 @@ class SpotlightPanelButton extends PanelMenu.Button {
     }
 
     destroy() {
-        if (this._panelStyleSignal) {
-            Main.panel.disconnect(this._panelStyleSignal);
-            this._panelStyleSignal = 0;
-        }
+        Main.panel.disconnectObject(this._panelIcon);
         this._panelIcon = null;
         super.destroy();
     }
@@ -121,6 +118,7 @@ export default class ControlCenterExtension extends Extension {
     #panelSizingIdle = 0;
     #panelSettings = null;
     #docks = null;
+    #glassSettings = null;
     #endSessionGlass = null;
 
     enable() {
@@ -132,7 +130,8 @@ export default class ControlCenterExtension extends Extension {
         // The look of the glass, set in the preferences. Read before any surface is
         // made; a missing schema (not compiled yet) just leaves the defaults.
         try {
-            setGlassSettings(this.getSettings('org.gnome.shell.extensions.macos-control-center.glass'));
+            this.#glassSettings = this.getSettings('org.gnome.shell.extensions.macos-control-center.glass');
+            setGlassSettings(this.#glassSettings);
         } catch (e) {
             console.warn(`macos-control-center: the glass settings are not available: ${e.message}`);
         }
@@ -201,14 +200,9 @@ export default class ControlCenterExtension extends Extension {
         this.#setupShortcuts();
         this.#endSessionGlass = new EndSessionGlass(this.path);
 
-        // Glass for Dash to Dock, if it is there. Independent of everything above.
-        try {
-            this.#docks = new DockWatcher(this.path);
-            this.#docks.start();
-        } catch (e) {
-            console.error(`macos-control-center: dock glass failed to start: ${e.message}`);
-            this.#docks = null;
-        }
+        this.#glassSettings?.connectObject('changed::dock-glass',
+            () => this.#syncDockWatcher(), this);
+        this.#syncDockWatcher();
 
         // The Shell moves the clock back to the centre box on every session
         // mode change (lock, unlock, login screen), so the arrangement has to
@@ -218,9 +212,30 @@ export default class ControlCenterExtension extends Extension {
             this);
     }
 
+    #syncDockWatcher() {
+        if (this.#glassSettings && !this.#glassSettings.get_boolean('dock-glass')) {
+            this.#docks?.stop();
+            this.#docks = null;
+            return;
+        }
+        if (this.#docks)
+            return;
+
+        try {
+            this.#docks = new DockWatcher(this.path);
+            this.#docks.start();
+        } catch (e) {
+            this.#docks?.stop();
+            this.#docks = null;
+            console.error(`macos-control-center: dock glass failed to start: ${e.message}`);
+        }
+    }
+
     disable() {
         Main.sessionMode.disconnectObject(this);
 
+        this.#glassSettings?.disconnectObject(this);
+        this.#glassSettings = null;
         this.#docks?.stop();
         this.#docks = null;
         this.#endSessionGlass?.destroy();

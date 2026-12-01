@@ -347,13 +347,14 @@ const BLUEZ_DEVICE_IFACE = 'org.bluez.Device1';
 const OBJECT_MANAGER_IFACE = 'org.freedesktop.DBus.ObjectManager';
 
 export async function getBluezManagedObjects() {
-    // Without the kernel Bluetooth class, systemd skips the service.
-    const hasBluetoothClass = GLib.file_test('/sys/class/bluetooth', GLib.FileTest.IS_DIR);
-    const flags = hasBluetoothClass ? Gio.DBusCallFlags.NONE : Gio.DBusCallFlags.NO_AUTO_START;
+    // systemd skips bluetooth.service when the kernel Bluetooth class is absent.
+    // Check on each call so plugging in an adapter still works.
+    if (!GLib.file_test('/sys/class/bluetooth', GLib.FileTest.IS_DIR))
+        return {};
     try {
         const reply = await Gio.DBus.system.call(
             BLUEZ_NAME, BLUEZ_PATH, OBJECT_MANAGER_IFACE, 'GetManagedObjects',
-            null, new GLib.VariantType('(a{oa{sa{sv}}})'), flags, 3000, null);
+            null, new GLib.VariantType('(a{oa{sa{sv}}})'), Gio.DBusCallFlags.NONE, 3000, null);
         const [objects] = reply.deepUnpack();
         return objects ?? {};
     } catch (error) {
@@ -1424,8 +1425,8 @@ export class ControlCenterPanel extends PanelMenu.Button {
         });
         this.add_child(this._panelIcon);
         this._syncPanelIconTone();
-        this._panelStyleSignal = Main.panel.connect('style-changed',
-            () => this._syncPanelIconTone());
+        Main.panel.connectObject('style-changed',
+            () => this._syncPanelIconTone(), this._panelIcon);
 
         // ---- menu ---------------------------------------------------------
         this.menu.box.add_style_class_name('cc-menu');
@@ -2933,17 +2934,22 @@ export class ControlCenterPanel extends PanelMenu.Button {
                 Gio.DBusSignalFlags.NONE,
                 (_connection, _sender, _path, _iface, _signal, params) => {
                     const [, , newOwner] = params.deepUnpack();
-                    if (newOwner) {
-                        this._adapterProxy = null;
-                        this._bluetoothReady = false;
+                    disposeProxy(this._adapterProxy);
+                    this._adapterProxy = null;
+                    this._bluetoothReady = false;
+                    if (newOwner)
                         this._initBluetooth();
-                    }
+                    else
+                        this._disableBluetoothButtons();
                 });
         }
 
         const adapterPath = await this._findAdapterPath();
+        if (!this._bluezOwnerId)
+            return;
 
         if (!adapterPath) {
+            disposeProxy(this._adapterProxy);
             this._adapterProxy = null;
             this._bluetoothReady = false;
             this._disableBluetoothButtons();
@@ -2960,7 +2966,8 @@ export class ControlCenterPanel extends PanelMenu.Button {
         }
 
         // BlueZ lives on the SYSTEM bus too.
-        this._adapterProxy = createProxy({
+        disposeProxy(this._adapterProxy);
+        const adapter = createProxy({
             bus: Gio.DBus.system,
             busName: BLUEZ_NAME,
             objectPath: adapterPath,
@@ -2970,9 +2977,13 @@ export class ControlCenterPanel extends PanelMenu.Button {
                     this._syncBluetoothButtons();
             },
         });
-        this._proxies.push(this._adapterProxy);
+        this._adapterProxy = adapter;
+        const available = await initProxy(adapter);
+        if (this._adapterProxy !== adapter)
+            return;
 
-        if (!await initProxy(this._adapterProxy)) {
+        if (!available) {
+            disposeProxy(adapter);
             this._adapterProxy = null;
             this._bluetoothReady = false;
             this._disableBluetoothButtons();
@@ -2984,6 +2995,9 @@ export class ControlCenterPanel extends PanelMenu.Button {
     }
 
     _disableBluetoothButtons() {
+        this._bluetoothPill.checked = false;
+        setIcon(this._bluetoothPill.icon, 'ext:bluetooth');
+        this._bluetoothPill.subtitleLabel.text = this._gettext('Off');
         this._builtInEnabled.set(this._bluetoothPill, false);
         // File transfer uses LocalSend / Blip over Wi-Fi, so it stays available
         // even when the computer has no Bluetooth adapter.
@@ -3927,10 +3941,7 @@ export class ControlCenterPanel extends PanelMenu.Button {
         this._settings = null;
 
         this._galleryRows = [];
-        if (this._panelStyleSignal) {
-            Main.panel.disconnect(this._panelStyleSignal);
-            this._panelStyleSignal = 0;
-        }
+        Main.panel.disconnectObject(this._panelIcon);
         this._panelIcon = null;
         for (const proxy of this._proxies)
             disposeProxy(proxy);
@@ -3938,6 +3949,7 @@ export class ControlCenterPanel extends PanelMenu.Button {
         this._wifiProxy = null;
         this._wifiConnectionProxy = null;
         this._brightnessProxy = null;
+        disposeProxy(this._adapterProxy);
         this._adapterProxy = null;
 
         // PanelMenu.Button._onDestroy() destroys this.menu for us.
@@ -4178,8 +4190,8 @@ class CCStatusIndicator extends PanelMenu.Button {
 
         this.add_style_class_name('cc-status-indicator');
         this.add_child(this._icon);
-        this._panelStyleSignal = Main.panel.connect('style-changed',
-            () => this._syncPanelGlyphTone());
+        Main.panel.connectObject('style-changed',
+            () => this._syncPanelGlyphTone(), this._icon);
         this._syncPanelGlyphTone();
 
         // ---- the sheet -----------------------------------------------------
@@ -4602,10 +4614,7 @@ class CCStatusIndicator extends PanelMenu.Button {
             this._statusBlurFallbackId = 0;
         }
 
-        if (this._panelStyleSignal) {
-            Main.panel.disconnect(this._panelStyleSignal);
-            this._panelStyleSignal = 0;
-        }
+        Main.panel.disconnectObject(this._icon);
 
         for (const {settings, id} of this._themeSignalIds)
             settings.disconnect(id);

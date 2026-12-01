@@ -382,12 +382,16 @@ export class DesktopLayer {
     clock.resizeBy(sx, sy);
   }
 
+  releaseItems(): void {
+    for (const item of this._items.values()) item.destroy();
+    this._items.clear();
+  }
+
   cleanup(): void {
     for (const id of this._settingsIds) this._settings.disconnect(id);
     this._settingsIds = [];
     this._edit?.end();
-    for (const item of this._items.values()) item.destroy();
-    this._items.clear();
+    this.releaseItems();
     this._removeContainer();
   }
 
