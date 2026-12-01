@@ -543,3 +543,18 @@
     font-size: 11pt;
     padding: 24px;
 }
+
+/* Give desktop actions a subtle highlight over the glass. */
+.background-menu .liquid-glass-menu-root .popup-menu-item:hover,
+.background-menu .liquid-glass-menu-root .popup-menu-item:focus,
+.background-menu .liquid-glass-menu-root .popup-menu-item:selected,
+.background-menu .liquid-glass-menu-root .popup-menu-item:active {
+    background-color: rgba(255, 255, 255, 0.15) !important;
+}
+
+.background-menu .liquid-glass-menu-root.liquid-glass-light .popup-menu-item:hover,
+.background-menu .liquid-glass-menu-root.liquid-glass-light .popup-menu-item:focus,
+.background-menu .liquid-glass-menu-root.liquid-glass-light .popup-menu-item:selected,
+.background-menu .liquid-glass-menu-root.liquid-glass-light .popup-menu-item:active {
+    background-color: rgba(0, 0, 0, 0.10) !important;
+}

@@ -31,6 +31,7 @@ import { TimeoutTracker } from '../../core/TimeoutTracker.js';
 import { attachTrashActions } from './TrashActionsHandler.js';
 import { getAlternateLaunchGpu } from '../../core/GpuLaunch.js';
 import { applyMenuThemeStyle } from '../shared/MenuThemeStyle.js';
+import { applyDockMenuGlass } from './DockMenuGlass.js';
 import { setBoxVertical, isActorAlive } from '../../core/Utils.js';
 import { createThumbnailScroll } from './WindowThumbnailBuilder.js';
 import { resetMagnification } from '../magnifier/MagnifierReset.js';
@@ -598,6 +599,7 @@ export default class AppContextMenu {
             return;
         }
 
+        applyDockMenuGlass(this);
         this._dockPos = dockPosition;
         this._isFirstPosition = true;
 

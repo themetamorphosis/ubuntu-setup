@@ -1,0 +1,7 @@
+{
+    "uuid": "panel-audio-resources@local",
+    "name": "Sound and System Usage",
+    "description": "Top bar sound and microphone controls with live CPU and RAM usage.",
+    "shell-version": ["50"],
+    "version": 1
+}

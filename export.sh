@@ -35,6 +35,7 @@ HOME_FILES=(
   .config/mimeapps.list
   .config/xdg-terminals.list
   .config/dhruva@narkagni
+  .local/share/dhruva@narkagni
 )
 for f in "${HOME_FILES[@]}"; do
   [ -e "$HOME/$f" ] || { echo "  skip (missing): $f"; continue; }

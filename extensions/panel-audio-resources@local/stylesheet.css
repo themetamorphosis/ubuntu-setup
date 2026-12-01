@@ -1,0 +1,29 @@
+.panel-audio-resources-menu {
+    min-width: 274px;
+}
+
+.panel-audio-resources-content {
+    spacing: 5px;
+}
+
+.panel-audio-resources-heading,
+.panel-audio-resources-audio-row {
+    spacing: 10px;
+}
+
+.panel-audio-resources-value {
+    font-feature-settings: "tnum";
+}
+
+.panel-audio-resources-mute {
+    padding: 4px;
+}
+
+.panel-audio-resources-meter {
+    height: 9px;
+    -barlevel-height: 5px;
+    -barlevel-background-color: rgba(127, 148, 175, 0.3);
+    -barlevel-active-background-color: #78b7f2;
+    -barlevel-overdrive-color: #78b7f2;
+    -barlevel-overdrive-separator-width: 0px;
+}

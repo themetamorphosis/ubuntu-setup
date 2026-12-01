@@ -1,3 +1,4 @@
 gaming-graphics-core26 kisak-fresh/stable
 steam latest/stable
 telegram-desktop latest/stable
+zed latest/stable

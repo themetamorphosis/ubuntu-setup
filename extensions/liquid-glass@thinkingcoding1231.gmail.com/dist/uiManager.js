@@ -601,7 +601,7 @@ export class UIManager {
         });
         for (const key of ['tint-color', 'tint-strength', 'blur-radius', 'brightness', 'contrast', 'saturation']) {
             connectSetting(this._key(key), () => this._applyMenuMaterial());
-            if (this._isTopBarMenu())
+            if (this._usesTopBarMaterial())
                 connectSetting(`dock-${key}`, () => this._applyMenuMaterial());
         }
         connectSetting(this._key('corner-radius'), () => {
@@ -677,7 +677,8 @@ export class UIManager {
         this._adaptiveConfig = {
             ...AdaptiveContrastConfig,
             enabled: this._settings.get_boolean(this._key('enable-adaptive-text-color')),
-            samplePerElement: SAMPLE_PER_ELEMENT,
+            // A desktop popup can straddle the wallpaper and an open window.
+            samplePerElement: this.targetActor.has_style_class_name('background-menu') || SAMPLE_PER_ELEMENT,
             sampleIntervalMs: this._settings.get_int(this._key('sample-interval-ms')),
             preference: sanitizeColorPreference(this._settings.get_string(this._key('adaptive-text-preference'))),
         };
@@ -1584,15 +1585,17 @@ export class UIManager {
         }
     }
 
-    _isTopBarMenu() {
+    _usesTopBarMaterial() {
         const source = this.menu?.sourceActor;
         return this._keyPrefix === 'menu' ||
-            (this._keyPrefix === 'panel-menu' && source != null && Main.panel.contains(source));
+            (this._keyPrefix === 'panel-menu' &&
+                (this.targetActor.has_style_class_name('background-menu') ||
+                    (source != null && Main.panel.contains(source))));
     }
 
     _materialPrefix() {
         const light = St.Settings.get().color_scheme !== St.SystemColorScheme.PREFER_DARK;
-        return light && this._isTopBarMenu() ? 'dock' : this._keyPrefix;
+        return light && this._usesTopBarMaterial() ? 'dock' : this._keyPrefix;
     }
 
     _applyMenuMaterial() {

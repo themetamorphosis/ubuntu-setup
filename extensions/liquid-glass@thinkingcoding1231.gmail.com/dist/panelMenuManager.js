@@ -1,6 +1,7 @@
 import GLib from 'gi://GLib';
 import Clutter from 'gi://Clutter';
 import St from 'gi://St';
+import { BackgroundMenu } from 'resource:///org/gnome/shell/ui/backgroundMenu.js';
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 import * as PopupMenu from 'resource:///org/gnome/shell/ui/popupMenu.js';
 import * as DateMenu from 'resource:///org/gnome/shell/ui/dateMenu.js';
@@ -66,6 +67,9 @@ export class PanelMenuManager {
             watch(box, 'child-added');
             watch(box, 'child-removed');
         }
+        const backgroundGroup = Main.layoutManager._backgroundGroup;
+        watch(backgroundGroup, 'child-added');
+        watch(backgroundGroup, 'child-removed');
         watch(Main.extensionManager, 'extension-state-changed');
         for (const key of [...DOCK_MENU_KEYS, 'disabled-extra-menus', ...Object.values(LEGACY_KEYS)])
             watch(this._settings, `changed::${key}`);
@@ -124,6 +128,17 @@ export class PanelMenuManager {
                     ? this._settings.get_boolean(LEGACY_KEYS[menuName]) : !disabled.has(menuName);
                 if (enabled && allowed)
                     wanted.set(menu, { name: menuName });
+            }
+        }
+        const desktopMenus = Main.layoutManager._backgroundGroup.get_children()
+            .map(actor => actor._backgroundMenu)
+            .filter(menu => menu instanceof BackgroundMenu && isActorValid(menu.actor));
+        if (desktopMenus.length) {
+            const name = 'desktop-background-menu';
+            detected.push(name);
+            if (enabled && !disabled.has(name)) {
+                for (const menu of desktopMenus)
+                    wanted.set(menu, { name });
             }
         }
         return { buttons, wanted, detected };
