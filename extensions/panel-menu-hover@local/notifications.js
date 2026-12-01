@@ -45,15 +45,6 @@ export class NotificationSplit {
 
         this._home.remove_child(this._list);
         this._area.add_child(this._list);
-        const view = this._list._messageView;
-        const updateEmptyState = () => {
-            if (view.empty)
-                this._area.add_style_class_name('is-empty');
-            else
-                this._area.remove_style_class_name('is-empty');
-        };
-        view.connectObject('notify::empty', updateEmptyState, this);
-        updateEmptyState();
 
         menu.actor.connectObject(
             'captured-event::button', (_, event) =>
@@ -91,7 +82,6 @@ export class NotificationSplit {
         }
 
         this._button.menu.close();
-        this._list._messageView.disconnectObject(this);
         this._area.remove_child(this._list);
         this._home.insert_child_at_index(this._list, 0);
         this._button.destroy();
