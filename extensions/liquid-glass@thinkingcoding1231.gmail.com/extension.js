@@ -11,7 +11,6 @@ import {QuickSettingsIndicators} from './dist/quickSettingsIndicators.js';
 import {DockLabels} from './dist/dockLabels.js';
 import {DockSpacing} from './dist/dockSpacing.js';
 import {DockPreviews} from './dist/dockPreviews.js';
-import {ModalDialogGlass} from './dist/modalDialogGlass.js';
 import {NotificationManager} from './dist/notificationManager.js';
 import {QuickSettingsManager} from './dist/quickSettingsManager.js';
 import {OsdManager} from './dist/osdManager.js';
@@ -93,9 +92,6 @@ export default class LiquidGlassExtension extends Extension {
 
     this._notificationManager = new NotificationManager(path, this._settings, this._logger);
     this._notificationManager.setup();
-
-    this._modalDialogGlass = new ModalDialogGlass(path, this._settings, this._logger);
-    this._modalDialogGlass.setup();
 
     this._osdManager = new OsdManager(path, this._settings, this._logger);
     this._osdManager.setup();
@@ -212,8 +208,6 @@ export default class LiquidGlassExtension extends Extension {
     this._iconStyler?.cleanup();
     this._iconStyler = null;
 
-    this._modalDialogGlass?.cleanup();
-    this._modalDialogGlass = null;
 
     this._notificationManager?.cleanup();
     this._notificationManager = null;

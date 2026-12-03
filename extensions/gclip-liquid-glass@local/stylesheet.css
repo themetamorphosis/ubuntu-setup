@@ -1,7 +1,13 @@
+.popup-menu-content.gclip-popup {
+    margin: 0;
+    border-radius: 26px;
+}
+
 .popup-menu-content.gclip-popup.gclip-liquid-glass {
-    background-color: rgba(25, 28, 39, 0.30);
-    border-color: transparent;
-    box-shadow: none;
+    background-color: transparent !important;
+    background-gradient-direction: none !important;
+    border-color: transparent !important;
+    box-shadow: none !important;
     color: white;
 }
 
@@ -26,10 +32,16 @@
 }
 
 .gclip-popup.gclip-liquid-glass .gclip-tab:checked,
-.gclip-popup.gclip-liquid-glass .gclip-tab:hover,
-.gclip-popup.gclip-liquid-glass .gclip-item:hover,
-.gclip-popup.gclip-liquid-glass .gclip-item:selected {
+.gclip-popup.gclip-liquid-glass .gclip-tab:hover {
     background-color: rgba(255, 255, 255, 0.17);
+}
+
+.gclip-popup.gclip-liquid-glass .gclip-item:hover {
+    background-color: transparent !important;
+}
+
+.gclip-popup.gclip-liquid-glass .gclip-item:selected {
+    background-color: rgba(255, 255, 255, 0.17) !important;
 }
 
 .gclip-popup.gclip-liquid-glass .gclip-dim,
@@ -37,7 +49,7 @@
     color: rgba(255, 255, 255, 0.76);
 }
 
-/* The renderer supplies the backdrop. Keep an understated rim and enough tint for text. */
+/* The glass renderer supplies the tint and rim of the visible card. */
 .switcher-list.desktop-glass-backed,
 .workspace-switcher.desktop-glass-backed,
 .screenshot-ui-panel.desktop-glass-backed,
@@ -46,10 +58,10 @@
 .popup-menu-content.desktop-glass-backed,
 .dhruva-start-menu-box.desktop-glass-backed,
 .dhruva-emoji-card.desktop-glass-backed {
-    background-color: rgba(25, 28, 39, 0.30) !important;
+    background-color: transparent !important;
     background-gradient-direction: none !important;
-    border-color: rgba(210, 222, 255, 0.20) !important;
-    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.36);
+    border-color: transparent !important;
+    box-shadow: none !important;
     color: #f2f4fa;
 }
 
@@ -64,10 +76,10 @@
 #overview .search-entry.desktop-glass-backed,
 #overview .search-entry.desktop-glass-backed:hover,
 #overview .search-entry.desktop-glass-backed:focus {
-    background-color: rgba(25, 28, 39, 0.40) !important;
+    background-color: transparent !important;
     background-gradient-direction: none !important;
     border-radius: 18px;
-    border-color: rgba(210, 222, 255, 0.25) !important;
+    border-color: transparent !important;
     color: #f2f4fa;
 }
 

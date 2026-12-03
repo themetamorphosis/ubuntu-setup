@@ -55,7 +55,7 @@ printf '\n\033[1mThis installs the MacTahoe look, GNOME extensions and settings.
 if [ -z "$DO_APPS" ]; then
   echo
   echo "  Optional apps:"
-  echo "    apt:     $(grep -vE '^\s*(#|$)' packages/apt.txt | tr '\n' ' ')discord"
+  echo "    apt:     $(grep -vE '^\s*(#|$)' packages/apt.txt | tr '\n' ' ')discord mango-disk"
   echo "    snap:    $(awk '{print $1}' packages/snap.txt | tr '\n' ' ')"
   echo "    flatpak: $(awk '{print $1}' packages/flatpak.txt | tr '\n' ' ')"
   echo "    + adds the Brave, ChatGPT, Claude and GitHub CLI apt repositories"
@@ -119,6 +119,30 @@ if [ "$DO_APPS" = 1 ]; then
       warn "Discord download failed"; FAILED+=("discord")
     fi
     rm -rf "$tmp"
+  fi
+
+  if [[ "$(dpkg-query -W -f='${db:Status-Status}' mango-disk 2>/dev/null || true)" != installed ]]; then
+    say "Installing MangoDisk"
+    mango_arch=""
+    case "$(dpkg --print-architecture)" in
+      amd64) mango_arch=x64; mango_sha=82b55eba70f6ad9019545ae638311b4034478132d2167d782f8bfbc1f24facf6 ;;
+      arm64) mango_arch=arm64; mango_sha=058a48e223433310ab47231b155e81d805db2c9a5be90518477477a4370b2ffd ;;
+    esac
+    if [[ -n "$mango_arch" ]]; then
+      mango_version=2.1.2
+      mango_deb="$SCRATCH/MangoDisk-$mango_version-linux-$mango_arch.deb"
+      mango_url="https://github.com/harry0703/MangoDisk/releases/download/v$mango_version/${mango_deb##*/}"
+      if curl -fsSL "$mango_url" -o "$mango_deb" &&
+        printf '%s  %s\n' "$mango_sha" "$mango_deb" | sha256sum --check --status; then
+        chmod 755 "$SCRATCH"
+        try sudo apt-get install -y "$mango_deb"
+      else
+        warn "MangoDisk download or checksum verification failed"
+        FAILED+=("MangoDisk")
+      fi
+    else
+      warn "MangoDisk packages are available for amd64 and arm64."
+    fi
   fi
 
   if [ "$DO_NVIDIA" = 1 ]; then

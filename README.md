@@ -24,9 +24,9 @@ Overwritten config files get a one-time `*.pre-ubuntu-setup` backup.
 | | |
 |---|---|
 | **Look** | MacTahoe GTK and shell themes, MacTahoe icons and cursor, GTK 3 and GTK 4 overrides, SF Pro fonts and wallpaper with the private archive |
-| **Extensions** | Liquid Glass window and dialog effects, Liquid Glass Widgets, GClip and its Liquid Glass companion, Lockscreen Studio, macOS Control Center, Dhruva dock, AppMenu, Kiwi, Just Perfection, Rounded Window Corners, Panel Menu Hover, Sound & System Usage, User Themes, workspace shortcuts, Tiling Assistant and AppIndicators |
-| **GNOME settings** | Keybindings (Alt+Return terminal, Alt+B browser, Alt+F fullscreen, Alt+D Spotlight), dock and app layout, touchpad, workspaces, night light and extension settings |
-| **Apps (apt)** *(optional)* | Brave, ChatGPT, Claude, GitHub CLI, kitty, mpv, Celluloid, Resources, btop, Docker, Discord, IBus Cangjie tables and Iriun Webcam with the private archive |
+| **Extensions** | Liquid Glass menus and dock, Liquid Glass Widgets, GClip and its Liquid Glass companion, Lockscreen Studio, macOS Control Center, Dhruva dock, AppMenu, Kiwi, Just Perfection, Rounded Window Corners, Panel Menu Hover, Sound & System Usage, User Themes, workspace shortcuts, Tiling Assistant and AppIndicators |
+| **GNOME settings** | Keybindings (Alt+Return terminal, Alt+B browser, Alt+F fullscreen, Alt+D Spotlight), dock and app layout, touchpad, three workspaces, night light and extension settings |
+| **Apps (apt)** *(optional)* | Brave, ChatGPT, Claude, GitHub CLI, kitty, mpv, Celluloid, Resources, btop, Docker, Discord, GSmartControl, MangoDisk, IBus Cangjie tables and Iriun Webcam with the private archive |
 | **Apps (snap/flatpak)** *(optional)* | Zed editor, Steam (+ kisak-fresh graphics), Telegram, YACReader |
 | **Configs** | Zed (Onyx theme, VSCode keymap), kitty, btop (tokyo-night), GTK 3/4, fontconfig, default apps (Brave, mpv, kitty), git (gh credential helper) |
 

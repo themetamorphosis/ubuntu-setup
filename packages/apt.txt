@@ -17,6 +17,7 @@ kitty
 mpv
 celluloid
 resources
+gsmartcontrol
 ibus-table-cangjie-big
 ibus-table-cangjie3
 ibus-table-cangjie5

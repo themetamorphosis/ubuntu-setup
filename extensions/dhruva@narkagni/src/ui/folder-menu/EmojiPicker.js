@@ -192,7 +192,7 @@ export class EmojiPicker {
 
         const card = new St.BoxLayout({ style_class: 'dhruva-emoji-card', reactive: true });
         const syncStyle = () => {
-            const fill = card.has_style_class_name('desktop-glass-backed') ? 'rgba(25, 28, 39, 0.30)' : bgFill;
+            const fill = card.has_style_class_name('desktop-glass-backed') ? 'transparent' : bgFill;
             card.set_style(`padding: ${CARD_PADDING}px 0 ${CARD_PADDING}px ${CARD_PADDING}px; spacing: 10px; ` +
                 `border-radius: ${CARD_RADIUS}px; background-color: ${fill}; ` +
                 `border: ${colors.strokeWidth}px solid ${colors.stroke};`);

@@ -316,7 +316,7 @@ export class DockOverflowMenu {
         this._bubble.connectObject('repaint', area => {
             this._colors = resolvePopupBubbleColors(this._dockUI);
             const colors = this._container.has_style_class_name('desktop-glass-backed')
-                ? { ...this._colors, fill: 'rgba(25, 28, 39, 0.30)' }
+                ? { ...this._colors, fill: 'rgba(25, 28, 39, 0.23)', stroke: 'rgba(0, 0, 0, 0)' }
                 : this._colors;
             paintMenuBubble(area, cairo, this._dockUI.dockPosition, colors, {
                 radius: CFG.OVERFLOW_CORNER_RADIUS,

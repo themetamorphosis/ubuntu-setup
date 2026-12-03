@@ -7,11 +7,9 @@ import {DesktopGlass} from './desktopGlass.js';
 
 const GLASS_UUID = 'liquid-glass@thinkingcoding1231.gmail.com';
 const STYLE_CLASS = 'gclip-liquid-glass';
-const PADDING = 20;
+const CORNER_RADIUS = 26;
 const MATERIAL_KEYS = {
-    'tint-strength': ['setTintStrength', 'get_double'],
     'blur-radius': ['setBlurRadius', 'get_int'],
-    'corner-radius': ['setCornerRadius', 'get_double'],
     'brightness': ['setBrightness', 'get_double'],
     'contrast': ['setContrast', 'get_double'],
     'saturation': ['setSaturation', 'get_double'],
@@ -62,9 +60,9 @@ export default class DesktopLiquidGlassExtension extends Extension {
         const lifetime = this._lifetime;
         try {
             const dist = Gio.File.new_for_path(provider.path).get_child('dist').get_uri();
-            const [{BackdropGlass}, {hexToColorArray, startSyncLoop, stopStageLoop}] =
+            const [{BackdropGlass}, {hexToColorArray, startSyncLoop, stopStageLoop}, {isActorValid}] =
                 await Promise.all([import(dist + '/rendering/backdropGlass.js'),
-                    import(dist + '/animation.js')]);
+                    import(dist + '/animation.js'), import(dist + '/actors.js')]);
             if (lifetime.is_cancelled() || this._renderer || provider.state !== ExtensionState.ACTIVE)
                 return;
 
@@ -72,7 +70,7 @@ export default class DesktopLiquidGlassExtension extends Extension {
                 provider.path + '/schemas', Gio.SettingsSchemaSource.get_default(), false
             ).lookup(provider.metadata['settings-schema'], false);
             const settings = new Gio.Settings({settings_schema: schema});
-            this._renderer = {BackdropGlass, hexToColorArray, startSyncLoop, stopStageLoop,
+            this._renderer = {BackdropGlass, hexToColorArray, startSyncLoop, stopStageLoop, isActorValid,
                 settings, path: provider.path};
             this._desktopGlass = new DesktopGlass(this._renderer);
             for (const actor of this._chrome.get_children())
@@ -94,20 +92,25 @@ export default class DesktopLiquidGlassExtension extends Extension {
 
         const {BackdropGlass, hexToColorArray, settings, path, startSyncLoop} = renderer;
         const glass = new BackdropGlass({
-            extensionPath: path, settings, logger: console, owner: 'GClip', outline: 'menu',
+            extensionPath: path, settings, logger: console, owner: 'GClip',
+            freezeBackdrop: true,
         });
-        glass.setPadding(PADDING);
-        glass.setShadowMaxRadius(50);
+        glass.hide();
+        glass.setPadding(0);
+        glass.setCornerRadius(CORNER_RADIUS);
+        glass.setCornerSmoothingEnabled(false);
         glass.setIsDock(false);
 
         const applyMaterial = () => {
             glass.setTintColor(...hexToColorArray(settings.get_string('menu-tint-color')));
+            // Keep the text contrast previously supplied by the panel's extra tint.
+            glass.setTintStrength(0.30 + 0.70 * settings.get_double('menu-tint-strength'));
             for (const [key, [setter, getter]] of Object.entries(MATERIAL_KEYS))
                 glass[setter](settings[getter]('menu-' + key));
         };
         applyMaterial();
 
-        const keys = ['tint-color', ...Object.keys(MATERIAL_KEYS)];
+        const keys = ['tint-color', 'tint-strength', ...Object.keys(MATERIAL_KEYS)];
         const materialIds = keys.map(key => settings.connect(
             'changed::menu-' + key, applyMaterial));
         const slot = () => {
@@ -116,38 +119,59 @@ export default class DesktopLiquidGlassExtension extends Extension {
         };
         const frame = slot();
         const first = slot();
-        const surface = {glass, panel, renderer, materialIds, frame, first};
+        const surface = {glass, panel, renderer, materialIds, frame, first, bounds: null};
         surface.panelDestroyedId = panel.connect('destroy', () => {
             surface.panel = null;
         });
         this._surfaces.set(actor, surface);
         this._chrome.insert_child_below(glass, actor);
-        panel.add_style_class_name(STYLE_CLASS);
 
         startSyncLoop(frame, first, {
             alive: () => this._surfaces.has(actor),
             errorTag: 'GClip Liquid Glass',
             step: () => {
+                if (!surface.panel || !panel.mapped)
+                    return;
+
+                // The first capture uses the settled card, not its opening scale.
+                if (!glass.visible && (actor.scale_x !== 1 || actor.scale_y !== 1))
+                    return;
+
                 const [x, y] = panel.get_transformed_position();
                 const [width, height] = panel.get_transformed_size();
-                if (!Number.isFinite(x) || !Number.isFinite(y) || !(width > 0 && height > 0))
+                if (![x, y, width, height].every(Number.isFinite) || width <= 0 || height <= 0)
                     return;
 
-                const monitor = Main.layoutManager.monitors.find(m =>
-                    x >= m.x && x < m.x + m.width && y >= m.y && y < m.y + m.height);
-                if (!monitor)
-                    return;
+                if (!actor._closing) {
+                    const monitor = Main.layoutManager.monitors.find(m =>
+                        x + width / 2 >= m.x && x + width / 2 < m.x + m.width &&
+                        y + height / 2 >= m.y && y + height / 2 < m.y + m.height);
+                    if (!monitor)
+                        return;
 
-                if (glass.x !== monitor.x || glass.y !== monitor.y)
-                    glass.set_position(monitor.x, monitor.y);
-                if (glass.width !== monitor.width || glass.height !== monitor.height) {
-                    glass.set_size(monitor.width, monitor.height);
-                    glass.setResolution(monitor.width, monitor.height);
+                    const bounds = [monitor.x, monitor.y, monitor.width, monitor.height, x, y, width, height];
+                    if (!surface.bounds?.every((value, i) => value === bounds[i])) {
+                        if (!surface.bounds || bounds.slice(0, 4).some((value, i) => value !== surface.bounds[i])) {
+                            glass.set_position(monitor.x, monitor.y);
+                            glass.set_size(monitor.width, monitor.height);
+                            glass.setResolution(monitor.width, monitor.height);
+                        }
+                        glass.setGlassGeometry(x - monitor.x, y - monitor.y, width, height);
+                        surface.bounds = bounds;
+                        glass.syncSources(true);
+                    }
                 }
-                glass.setGlassGeometry(x - monitor.x - PADDING, y - monitor.y - PADDING,
-                    width + PADDING * 2, height + PADDING * 2);
-                glass.opacity = panel.get_paint_opacity();
+
+                if (!surface.bounds)
+                    return;
+                const opacity = panel.get_paint_opacity();
+                if (glass.opacity !== opacity)
+                    glass.opacity = opacity;
+                if (!glass.visible)
+                    glass.show();
                 glass.syncSources();
+                if (!panel.has_style_class_name(STYLE_CLASS) && glass.backdropCopy())
+                    panel.add_style_class_name(STYLE_CLASS);
             },
         });
     }

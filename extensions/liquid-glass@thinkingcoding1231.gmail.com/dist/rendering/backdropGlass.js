@@ -379,6 +379,8 @@ export const BackdropGlass = GObject.registerClass(paintNodeWithContext(class Ba
         this._wasPainted = false;
         this._serialAtMap = 0;
         this._underWindows = params.underWindows ?? false;
+        this._freezeBackdrop = params.freezeBackdrop ?? false;
+        this._frozenRect = null;
         this._copyDoubtful = false;
     }
 
@@ -387,6 +389,7 @@ export const BackdropGlass = GObject.registerClass(paintNodeWithContext(class Ba
     vfunc_map() {
         super.vfunc_map();
         this._serialAtMap = this._copier.mainCopy?.serial ?? 0;
+        this._frozenRect = null;
         this._relays.redrawArea();
     }
 
@@ -416,6 +419,9 @@ export const BackdropGlass = GObject.registerClass(paintNodeWithContext(class Ba
      * its children, so moving the window does not redraw the area by itself.
      */
     syncSources(moved = false) {
+        if (this._freezeBackdrop && this._frozenRect && !moved)
+            return;
+
         const area = this._sampleAreaRect();
         if (!area)
             return;
@@ -446,7 +452,15 @@ export const BackdropGlass = GObject.registerClass(paintNodeWithContext(class Ba
         // off. The last copy is kept meanwhile, and the area is copied again
         // once no window is over it.
         const covered = this._underWindows && windowMayCover(this, stageRect);
-        const { copy, missed, fresh, spared } = this._copier.take(this, root, paintContext, stageRect, covered, this._redraws.count);
+        // Short-lived popups can hold one clean backdrop while their content scrolls.
+        // A new allocation or monitor takes a new copy.
+        const frozen = this._frozenRect?.every((coordinate, i) => coordinate === stageRect[i]);
+        if (!frozen)
+            this._frozenRect = null;
+        const { copy, missed, fresh, spared } = this._copier.take(
+            this, root, paintContext, stageRect, covered || frozen, this._redraws.count);
+        if (this._freezeBackdrop && fresh)
+            this._frozenRect = stageRect;
         if (spared)
             this._refreshLater();
         if (covered)

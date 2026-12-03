@@ -15,6 +15,8 @@ export class DesktopGlass {
     constructor(renderer) {
         this._renderer = renderer;
         this._surfaces = new Map();
+        this._visible = new Set();
+        this._frameId = 0;
         this._switchers = new Set();
         this._pending = new Set();
         this._scanId = 0;
@@ -37,10 +39,6 @@ export class DesktopGlass {
         if (overview && Main.overview.searchEntry)
             this._attach(Main.overview.searchEntry, overview, 'overview-search', 18);
 
-        global.stage.connectObject('before-update', () => {
-            for (const surface of this._surfaces.values())
-                this._sync(surface);
-        }, this);
     }
 
     _queue(group, add, actor) {
@@ -95,9 +93,11 @@ export class DesktopGlass {
 
     _addModal(dialog) {
         const card = dialog.dialogLayout?._dialog;
-        if (!card || hasClass(card, 'end-session-dialog') || dialog.constructor.name === 'AuthenticationDialog')
+        // Control Center owns end-session glass. Other modals share one backdrop.
+        if (!card || hasClass(card, 'end-session-dialog'))
             return;
-        this._attach(card, card, 'system-dialog', 24, true);
+        const owner = hasClass(card, 'prompt-dialog') ? 'credential-prompt' : 'system-dialog';
+        this._attach(card, card, owner, 24, true);
     }
 
     _addFolder(dialog) {
@@ -110,14 +110,21 @@ export class DesktopGlass {
         if (!card || !parent || this._surfaces.has(card))
             return;
 
-        const {BackdropGlass, hexToColorArray, settings, path} = this._renderer;
-        const glass = new BackdropGlass({extensionPath: path, settings, logger: console, owner, outline: 'menu'});
+        const {BackdropGlass, hexToColorArray, settings, path, isActorValid} = this._renderer;
+        const freezeBackdrop = owner !== 'overview-search' && owner !== 'app-folder';
+        const glass = new BackdropGlass({
+            extensionPath: path, settings, logger: console, owner, outline: 'menu', freezeBackdrop,
+        });
         glass.hide();
         glass.setIsDock(false);
         glass.setCornerRadius(radius);
-        glass.setPadding(12);
-        glass.setTintColor(...hexToColorArray(settings.get_string('menu-tint-color')));
-        glass.setTintStrength(settings.get_double('menu-tint-strength'));
+        glass.setPadding(0);
+        glass.setCornerSmoothingEnabled(false);
+        // Credential labels stay white over both light and dark windows.
+        const credential = owner === 'credential-prompt';
+        const tint = credential ? '#171923' : settings.get_string('menu-tint-color');
+        glass.setTintColor(...hexToColorArray(tint));
+        glass.setTintStrength(credential ? 0.72 : 0.30 + 0.70 * settings.get_double('menu-tint-strength'));
         glass.setBlurRadius(settings.get_int('menu-blur-radius'));
         if (bind) {
             glass.set_size(0, 0);
@@ -141,12 +148,41 @@ export class DesktopGlass {
         });
         this._surfaces.set(card, surface);
         parent.insert_child_below(glass, anchor);
-        card.connectObject('destroy', () => this._detach(card, true), this);
+        card.connectObject('destroy', () => this._detach(card, true),
+            'notify::mapped', () => this._updateMapped(surface), this);
         glass.connectObject('destroy', () => {
+            this._visible.delete(surface);
+            this._updateFrameLoop();
             this._surfaces.delete(card);
+            if (isActorValid(card)) {
+                card.disconnectObject(this);
+                card.remove_style_class_name(STYLE_CLASS);
+            }
             glass.cleanup();
         }, this);
-        this._sync(surface);
+        this._updateMapped(surface);
+    }
+
+    _updateMapped(surface) {
+        if (surface.card.mapped)
+            this._visible.add(surface);
+        else {
+            this._visible.delete(surface);
+            surface.glass.hide();
+        }
+        this._updateFrameLoop();
+    }
+
+    _updateFrameLoop() {
+        if (this._visible.size && !this._frameId) {
+            this._frameId = global.stage.connect('before-update', () => {
+                for (const surface of this._visible)
+                    this._sync(surface);
+            });
+        } else if (!this._visible.size && this._frameId) {
+            global.stage.disconnect(this._frameId);
+            this._frameId = 0;
+        }
     }
 
     _boundsInside(card, actor) {
@@ -163,15 +199,11 @@ export class DesktopGlass {
 
     _sync(surface) {
         const {card, glass, parent, bind} = surface;
-        if (!card.mapped) {
-            if (glass.visible)
-                glass.hide();
-            return;
-        }
         const opacity = parent.get_paint_opacity();
         if (!opacity)
             return;
 
+        let moved = false;
         if (!bind) {
             const bounds = this._boundsInside(card, parent);
             if (!bounds)
@@ -189,12 +221,14 @@ export class DesktopGlass {
             if (surface.position?.[0] !== x || surface.position?.[1] !== y) {
                 glass.set_position(x, y);
                 surface.position = [x, y];
+                moved = true;
             }
             if (surface.size?.[0] !== width || surface.size?.[1] !== height) {
                 glass.set_size(width, height);
                 glass.setResolution(width, height);
                 glass.setGlassGeometry(0, 0, width, height);
                 surface.size = [width, height];
+                moved = true;
             }
         }
 
@@ -203,7 +237,7 @@ export class DesktopGlass {
             glass.opacity = relativeOpacity;
         if (!glass.visible)
             glass.show();
-        glass.syncSources();
+        glass.syncSources(moved);
         if (!card.has_style_class_name(STYLE_CLASS) && glass.backdropCopy())
             card.add_style_class_name(STYLE_CLASS);
     }
@@ -214,6 +248,8 @@ export class DesktopGlass {
             return;
         const {glass} = surface;
         this._surfaces.delete(card);
+        this._visible.delete(surface);
+        this._updateFrameLoop();
         card.disconnectObject(this);
         if (!destroying)
             card.remove_style_class_name(STYLE_CLASS);
@@ -226,7 +262,6 @@ export class DesktopGlass {
         if (this._scanId)
             GLib.Source.remove(this._scanId);
         this._pending.clear();
-        global.stage.disconnectObject(this);
         for (const [group] of this._groups)
             group.disconnectObject(this);
         for (const switcher of this._switchers)
