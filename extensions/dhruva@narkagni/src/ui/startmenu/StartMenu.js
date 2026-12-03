@@ -153,6 +153,7 @@ export class StartMenu {
                 if (this._isOpen && this._blur) this._blur.syncGeometry();
             },
             'notify::height', () => this._queueReposition(),
+            'notify::style-class', () => this._applyTheme(),
             this
         );
 
@@ -287,7 +288,9 @@ export class StartMenu {
     _applyTheme() {
         const colors = resolvePopupBubbleColors(this._dockUI);
         const strokeWidth = Math.max(1, colors.strokeWidth);
-        const background = this._dockUI.settings.get_boolean('blur-enabled') ? '' : `background-color: ${colors.fill};`;
+        const backgroundFill = this._box.has_style_class_name('desktop-glass-backed')
+            ? 'rgba(25, 28, 39, 0.30)' : colors.fill;
+        const background = this._dockUI.settings.get_boolean('blur-enabled') ? '' : `background-color: ${backgroundFill};`;
         this._box.set_style(`${background} border: ${colors.strokeWidth}px solid ${colors.stroke}; color: #ffffff; ` +
             `border-radius: ${MENU_RADIUS}px; padding: ${EDGE_PADDING}px 0 ${EDGE_PADDING}px ${EDGE_PADDING}px;`);
         this._entry.set_style(`background-color: ${colors.fill}; border: 1px solid ${colors.stroke}; border-radius: 14px;`);

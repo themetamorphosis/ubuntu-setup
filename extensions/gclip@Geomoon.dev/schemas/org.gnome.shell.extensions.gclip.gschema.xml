@@ -1,0 +1,52 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<schemalist>
+  <schema id="org.gnome.shell.extensions.gclip" path="/org/gnome/shell/extensions/gclip/">
+    
+    <key name="max-history-items" type="i">
+      <default>100</default>
+      <summary>Maximum clipboard history items</summary>
+      <description>
+        Maximum number of items to keep in clipboard history (text and images combined)
+      </description>
+    </key>
+
+    <key name="show-clipboard-popup" type="as">
+      <default>['&lt;Super&gt;&lt;Shift&gt;v']</default>
+      <summary>Keyboard shortcut to show clipboard popup</summary>
+      <description>
+        Keyboard shortcut to open the clipboard history popup window
+      </description>
+    </key>
+
+    <key name="private-mode" type="b">
+      <default>false</default>
+      <summary>Private mode</summary>
+      <description>
+        While enabled, nothing copied to the clipboard is saved to the history
+      </description>
+    </key>
+
+    <key name="toggle-private-mode" type="as">
+      <default>[]</default>
+      <summary>Keyboard shortcut to toggle private mode</summary>
+      <description>
+        Keyboard shortcut to turn private mode on or off (unset by default)
+      </description>
+    </key>
+
+    <key name="popup-theme" type="s">
+      <choices>
+        <choice value="system"/>
+        <choice value="light"/>
+        <choice value="dark"/>
+        <choice value="darker"/>
+      </choices>
+      <default>'system'</default>
+      <summary>Popup theme</summary>
+      <description>
+        Color theme of the clipboard popup: follow the system style, light, dark, or a darker custom variant
+      </description>
+    </key>
+
+  </schema>
+</schemalist>

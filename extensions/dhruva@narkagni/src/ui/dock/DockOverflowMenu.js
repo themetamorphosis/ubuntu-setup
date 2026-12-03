@@ -300,12 +300,25 @@ export class DockOverflowMenu {
             layout_manager: new Clutter.BinLayout(),
             reactive: true,
         });
-        this._container.connectObject('button-release-event', () => Clutter.EVENT_STOP, this);
+        this._container.desktopGlassInsets = () => {
+            const insets = { top: 0, right: 0, bottom: 0, left: 0 };
+            const side = this._dockUI.dockPosition.toLowerCase();
+            if (side in insets) insets[side] = CFG.OVERFLOW_ARROW_HEIGHT;
+            return insets;
+        };
+        this._container.connectObject(
+            'button-release-event', () => Clutter.EVENT_STOP,
+            'notify::style-class', () => this._bubble.queue_repaint(),
+            this
+        );
 
         this._bubble = new St.DrawingArea({ x_expand: true, y_expand: true });
         this._bubble.connectObject('repaint', area => {
             this._colors = resolvePopupBubbleColors(this._dockUI);
-            paintMenuBubble(area, cairo, this._dockUI.dockPosition, this._colors, {
+            const colors = this._container.has_style_class_name('desktop-glass-backed')
+                ? { ...this._colors, fill: 'rgba(25, 28, 39, 0.30)' }
+                : this._colors;
+            paintMenuBubble(area, cairo, this._dockUI.dockPosition, colors, {
                 radius: CFG.OVERFLOW_CORNER_RADIUS,
                 arrowHeight: CFG.OVERFLOW_ARROW_HEIGHT,
                 arrowWidth: CFG.OVERFLOW_ARROW_WIDTH,

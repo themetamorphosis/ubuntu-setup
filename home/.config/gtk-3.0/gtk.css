@@ -1,0 +1,14 @@
+/* Match the Shell's menu and titlebar highlights in GTK 3 applications. */
+headerbar,
+.titlebar {
+  background-image: linear-gradient(to bottom,
+    mix(@theme_bg_color, @theme_fg_color, 0.05), @theme_bg_color);
+}
+
+popover.background,
+menu {
+  background-image: linear-gradient(to bottom,
+    mix(@theme_bg_color, @theme_fg_color, 0.06), @theme_bg_color);
+  border: 1px solid alpha(@theme_fg_color, 0.16);
+  border-radius: 14px;
+}

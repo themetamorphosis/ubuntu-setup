@@ -13,7 +13,6 @@ import {NotificationSplit} from './notifications.js';
 const ACTIVE_CHECK_MS = 40;
 const IDLE_CHECK_MS = 125;
 const OPEN_DELAY_US = 120_000;
-const RIGHT_OPEN_DELAY_US = 205_000;
 const CLOSE_DELAY_US = 240_000;
 const APPLE_MENU_ROLE = 'appmenu@ChathurangaBW.github.io-0';
 const APPLE_MENU_NUDGE_PX = 10;
@@ -58,7 +57,6 @@ export default class PanelMenuHover extends Extension {
         this._appleActor = null;
         this._notifications = new NotificationSplit();
         this._notifications.enable();
-        this._deferRightMenuSwitches();
         this._scheduleCheck(ACTIVE_CHECK_MS);
         this._panelEnterId = Main.panel.connect('enter-event', () => {
             this._scheduleCheck(0);
@@ -94,7 +92,6 @@ export default class PanelMenuHover extends Extension {
 
     disable() {
         this._stopTimer();
-        this._restoreMenuSwitches();
         if (this._panelEnterId) {
             Main.panel.disconnect(this._panelEnterId);
             this._panelEnterId = 0;
@@ -167,31 +164,6 @@ export default class PanelMenuHover extends Extension {
         return Boolean(menu?.sourceActor && Main.panel._rightBox.contains(menu.sourceActor));
     }
 
-    _deferRightMenuSwitches() {
-        const manager = Main.panel.menuManager;
-        const original = manager._changeMenu;
-        const ownMethod = Object.getOwnPropertyDescriptor(manager, '_changeMenu');
-        const changeMenu = menu => {
-            // The stock menu manager switches on entry. Let the dwell timer
-            // handle right-side hover switches, while keeping click and key navigation.
-            const focus = global.stage.get_key_focus();
-            if (this._hoverMenu === manager.activeMenu && this._hoverMenu &&
-                this._isRightMenu(menu) &&
-                !(focus && menu.sourceActor.contains(focus)))
-                return;
-            return original.call(manager, menu);
-        };
-        manager._changeMenu = changeMenu;
-        this._restoreMenuSwitches = () => {
-            if (manager._changeMenu !== changeMenu)
-                return;
-            if (ownMethod)
-                Object.defineProperty(manager, '_changeMenu', ownMethod);
-            else
-                delete manager._changeMenu;
-        };
-    }
-
     _overPopup(menu, x, y) {
         if (containsPoint(menu.actor, x, y))
             return true;
@@ -237,12 +209,9 @@ export default class PanelMenuHover extends Extension {
         const now = GLib.get_monotonic_time();
         const active = Main.panel.menuManager.activeMenu;
         const menu = Main.sessionMode.isLocked ? null : this._menuAt(x, y);
-        const rightMenu = this._isRightMenu(menu);
-        const openDelay = rightMenu ? RIGHT_OPEN_DELAY_US : OPEN_DELAY_US;
-
         if (menu !== this._hovered) {
             this._hovered = menu;
-            this._openAfter = menu ? now + openDelay : 0;
+            this._openAfter = menu ? now + OPEN_DELAY_US : 0;
         }
 
         if (menu && active === menu)
@@ -257,7 +226,7 @@ export default class PanelMenuHover extends Extension {
         if (modifiers & MOUSE_BUTTONS) {
             this._closeAfter = 0;
             if (this._openAfter)
-                this._openAfter = now + openDelay;
+                this._openAfter = now + OPEN_DELAY_US;
             return;
         }
 
@@ -277,7 +246,7 @@ export default class PanelMenuHover extends Extension {
             (!active && (Main.actionMode & (Shell.ActionMode.NORMAL | Shell.ActionMode.OVERVIEW)));
         if (canOpen && this._openAfter && now >= this._openAfter) {
             this._openAfter = 0;
-            menu.open(active || rightMenu ? PopupAnimation.FADE : PopupAnimation.FULL);
+            menu.open(active ? PopupAnimation.FADE : PopupAnimation.FULL);
             if (menu.isOpen && Main.panel.menuManager.activeMenu === menu) {
                 if (this._hoverMenu !== menu)
                     this._trackHoverMenu(menu);

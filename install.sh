@@ -9,6 +9,7 @@
 # With no --apps/--no-apps flag, the script asks. Safe to re-run.
 set -euo pipefail
 REPO="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+CALLER_DIR="$PWD"
 cd "$REPO"
 
 DO_APPS="" DO_NVIDIA="" EXTRAS="${EXTRAS:-}"
@@ -17,12 +18,17 @@ while [ $# -gt 0 ]; do
     --apps) DO_APPS=1 ;;
     --no-apps) DO_APPS=0 ;;
     --no-nvidia) DO_NVIDIA=0 ;;
-    --extras) EXTRAS="$2"; shift ;;
+    --extras)
+      [[ -n "${2:-}" && "$2" != --* ]] || { echo "--extras requires a file or URL." >&2; exit 2; }
+      EXTRAS="$2"; shift ;;
     -h|--help) sed -n '2,9p' "$0"; exit 0 ;;
     *) echo "Unknown option: $1"; exit 1 ;;
   esac
   shift
 done
+if [[ -n "$EXTRAS" && "$EXTRAS" != /* && ! "$EXTRAS" =~ ^https?:// ]]; then
+  EXTRAS="$CALLER_DIR/$EXTRAS"
+fi
 
 say()  { printf '\n\033[1;35m==>\033[0m \033[1m%s\033[0m\n' "$*"; }
 warn() { printf '\033[1;33m  ! %s\033[0m\n' "$*"; }
@@ -31,6 +37,9 @@ try()  { "$@" || { warn "failed: $*"; FAILED+=("$*"); }; }
 
 [ "$(id -u)" -ne 0 ] || { echo "Run as your normal user, not root/sudo."; exit 1; }
 grep -qi ubuntu /etc/os-release || warn "This doesn't look like Ubuntu — continuing anyway."
+SCRATCH="$(mktemp -d)"
+SUDO_KEEPALIVE=""
+trap 'if [[ -n "$SUDO_KEEPALIVE" ]]; then kill "$SUDO_KEEPALIVE" 2>/dev/null || true; fi; rm -rf -- "$SCRATCH"' EXIT
 
 # ask <question> <default y|n>  -> returns 0 for yes. Uses the default when there is no terminal.
 ask() {
@@ -59,11 +68,29 @@ if [ "$DO_APPS" = 1 ] && [ -z "$DO_NVIDIA" ]; then
   fi
 fi
 
+# ---------------------------------------------------------------- private extras
+EXTRAS_DIR="$REPO/extras"
+if [ -z "$EXTRAS" ]; then
+  for c in "$REPO/ubuntu-setup-extras.tar.gz" "$HOME/Downloads/ubuntu-setup-extras.tar.gz" "$HOME/ubuntu-setup-extras.tar.gz" /media/"$USER"/*/ubuntu-setup-extras.tar.gz; do
+    [ -f "$c" ] && { EXTRAS="$c"; break; }
+  done
+fi
+if [ -n "$EXTRAS" ]; then
+  say "Unpacking private extras"
+  if [[ "$EXTRAS" =~ ^https?:// ]]; then
+    curl -fsSL "$EXTRAS" -o "$SCRATCH/extras.tar.gz"
+    EXTRAS="$SCRATCH/extras.tar.gz"
+  fi
+  tar --no-same-owner --no-same-permissions -C "$SCRATCH" -xzf "$EXTRAS" extras
+  EXTRAS_DIR="$SCRATCH/extras"
+fi
+
 if [ "$DO_APPS" = 1 ]; then
   say "Asking for sudo once (needed to install apps)"
   sudo -v
   # keep sudo alive for the duration of the script
   while true; do sudo -n true; sleep 50; kill -0 "$$" 2>/dev/null || exit; done 2>/dev/null &
+  SUDO_KEEPALIVE=$!
 fi
 
 # ====================================================================== apps
@@ -138,62 +165,64 @@ mkdir -p "$EXT_DIR" && cp -a extensions/. "$EXT_DIR/"
 for s in "$EXT_DIR"/*/schemas; do [ -d "$s" ] && glib-compile-schemas "$s" 2>/dev/null || true; done
 
 say "Installing app configs (kitty, btop, gtk, fonts config, default apps...)"
-( cd home && find . -type f -o -type l ) | while read -r f; do
+HOME_REPLACEMENT="${HOME//\\/\\\\}"
+HOME_REPLACEMENT="${HOME_REPLACEMENT//&/\\&}"
+HOME_REPLACEMENT="${HOME_REPLACEMENT//|/\\|}"
+( cd home && find . \( -type f -o -type l \) -print0 ) | while IFS= read -r -d '' f; do
   f="${f#./}"; dest="$HOME/$f"
-  if [ -e "$dest" ] && [ ! -e "$dest.pre-ubuntu-setup" ] && ! cmp -s "home/$f" "$dest"; then
+  if [[ "$f" == .gitconfig && ( -e "$dest" || -L "$dest" ) ]]; then continue; fi
+  source="home/$f"
+  if [ ! -L "$source" ] && grep -qIF '@HOME@' "$source"; then
+    sed "s|@HOME@|$HOME_REPLACEMENT|g" "$source" > "$SCRATCH/config"
+    source="$SCRATCH/config"
+  fi
+  if [ -e "$dest" ] && [ ! -e "$dest.pre-ubuntu-setup" ] && ! cmp -s "$source" "$dest"; then
     cp -a "$dest" "$dest.pre-ubuntu-setup"   # one-time backup of the original
   fi
   mkdir -p "$(dirname "$dest")"
   rm -f "$dest"
-  if [ ! -L "home/$f" ] && grep -qI '@HOME@' "home/$f"; then
-    sed "s|@HOME@|$HOME|g" "home/$f" > "$dest"   # text file with a home path
-  else
-    cp -a "home/$f" "$dest"                     # copy as-is (binaries, symlinks)
-  fi
+  cp -a "$source" "$dest"
 done
 
-# ---------------------------------------------------------------- private extras
-EXTRAS_DIR="$REPO/extras"
-if [ ! -d "$EXTRAS_DIR" ] && [ -z "$EXTRAS" ]; then
-  for c in "$REPO/ubuntu-setup-extras.tar.gz" "$HOME/ubuntu-setup-extras.tar.gz" "$HOME/Downloads/ubuntu-setup-extras.tar.gz" /media/"$USER"/*/ubuntu-setup-extras.tar.gz; do
-    [ -f "$c" ] && { EXTRAS="$c"; break; }
-  done
-fi
-if [ ! -d "$EXTRAS_DIR" ] && [ -n "$EXTRAS" ]; then
-  say "Unpacking private extras from $EXTRAS"
-  if [[ "$EXTRAS" =~ ^https?:// ]]; then
-    curl -fL "$EXTRAS" -o "$REPO/ubuntu-setup-extras.tar.gz" && EXTRAS="$REPO/ubuntu-setup-extras.tar.gz"
-  fi
-  tar -C "$REPO" -xzf "$EXTRAS" || warn "Could not unpack extras"
-fi
 if [ -d "$EXTRAS_DIR" ]; then
   say "Installing fonts & wallpapers from extras/"
   mkdir -p ~/.local/share/fonts ~/.local/share/backgrounds
-  cp -a "$EXTRAS_DIR/fonts/." ~/.local/share/fonts/ 2>/dev/null || true
-  cp -a "$EXTRAS_DIR/wallpapers/." ~/.local/share/backgrounds/ 2>/dev/null || true
+  if [ -d "$EXTRAS_DIR/fonts" ]; then cp -a "$EXTRAS_DIR/fonts/." ~/.local/share/fonts/; fi
+  if [ -d "$EXTRAS_DIR/wallpapers" ]; then cp -a "$EXTRAS_DIR/wallpapers/." ~/.local/share/backgrounds/; fi
   fc-cache -f >/dev/null
+  if [[ "$DO_APPS" == 1 && -f "$EXTRAS_DIR/apps/iriunwebcam.deb" ]]; then
+    say "Installing Iriun Webcam from private extras"
+    chmod 755 "$SCRATCH"
+    try sudo apt-get install -y "$EXTRAS_DIR/apps/iriunwebcam.deb"
+  fi
 else
   warn "No extras found: Apple fonts and wallpapers skipped (see README → 'Private extras')."
 fi
 
 # ---------------------------------------------------------------- GNOME settings
 say "Applying GNOME settings (dconf)"
-SETTINGS="$(mktemp)"
-sed "s|@HOME@|$HOME|g" dconf/settings.ini > "$SETTINGS"
-dconf load / < "$SETTINGS"
-rm -f "$SETTINGS"
+sed "s|@HOME@|$HOME_REPLACEMENT|g" dconf/settings.ini > "$SCRATCH/settings.ini"
+dconf load / < "$SCRATCH/settings.ini"
 gsettings set org.gnome.shell disable-user-extensions false
-# If a wallpaper file is missing (no extras), fall back to Ubuntu's default
-for key in picture-uri picture-uri-dark; do
-  uri="$(gsettings get org.gnome.desktop.background $key | tr -d "'")"
-  [ -f "${uri#file://}" ] || gsettings reset org.gnome.desktop.background $key
-done
+
+reset_missing_wallpaper() {
+  local schema="$1" key="$2" uri
+  uri="$(gsettings get "$schema" "$key")"
+  uri="${uri:1:-1}"
+  if [[ "$uri" != file://* ]] || ! GIO_USE_VFS=local gio info "$uri" >/dev/null 2>&1; then
+    gsettings reset "$schema" "$key"
+  fi
+}
+reset_missing_wallpaper org.gnome.desktop.background picture-uri
+reset_missing_wallpaper org.gnome.desktop.background picture-uri-dark
+reset_missing_wallpaper org.gnome.desktop.screensaver picture-uri
 
 # ====================================================================== done
-say "All done!"
 if [ ${#FAILED[@]} -gt 0 ]; then
   warn "Some steps failed (re-run ./install.sh to retry):"
   printf '    - %s\n' "${FAILED[@]}"
+else
+  say "All done!"
 fi
 cat <<'EOF'
 
@@ -202,3 +231,4 @@ cat <<'EOF'
    2. Reboot if the NVIDIA driver was installed.
    3. Sign in to your apps (Brave, gh auth login, Discord, Telegram, Steam...).
 EOF
+[ ${#FAILED[@]} -eq 0 ]

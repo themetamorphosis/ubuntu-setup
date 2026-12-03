@@ -808,7 +808,6 @@ export class Spotlight {
     #mode = MODE_SEARCH;
     #expanded = false;
     #altHeld = false;
-    #pointerOver = false;
     #previewMode = null;
     #token_group = null;
     #appsAsList = false;
@@ -878,13 +877,7 @@ export class Spotlight {
             layout_manager: new Clutter.BinLayout(),
         });
 
-        const panel = this.#buildPanel();
-        panel.track_hover = true;
-        panel.connect('notify::hover', () => {
-            this.#pointerOver = panel.hover;
-            this.#updateCircles();
-        });
-        this.#column.add_child(panel);
+        this.#column.add_child(this.#buildPanel());
 
         // Keep the view shortcuts out of the panel's width allocation.
         this.#circleRow = new St.BoxLayout({
@@ -911,14 +904,17 @@ export class Spotlight {
 
         this.#backdrop.add_child(this.#column);
 
-        // Keep pointer picking off the results without changing keyboard focus.
-        const pointerShield = new St.Widget({reactive: true});
-        pointerShield.add_constraint(new Clutter.BindConstraint({
-            source: this.#backdrop,
-            coordinate: Clutter.BindCoordinate.SIZE,
-        }));
-        pointerShield.connect('event', () => Clutter.EVENT_STOP);
-        this.#backdrop.add_child(pointerShield);
+        this.#backdrop.connect('captured-event::button', (_actor, event) => {
+            if (!this.#isOpen || event.type() !== Clutter.EventType.BUTTON_PRESS)
+                return Clutter.EVENT_PROPAGATE;
+
+            const target = global.stage.get_event_actor(event);
+            if (target && (this.#panel.contains(target) || this.#circleRow.contains(target)))
+                return Clutter.EVENT_PROPAGATE;
+
+            this.close();
+            return Clutter.EVENT_STOP;
+        });
         Main.uiGroup.add_child(this.#backdrop);
     }
 
@@ -1410,7 +1406,6 @@ export class Spotlight {
         this.#appsAsList = false;
         this.#more.child.icon_name = 'view-list-symbolic';
         this.#altHeld = false;
-        this.#pointerOver = false;
         this.#previewMode = null;
         this.#entry.set_text('');
         this.#groups = [];
@@ -1719,12 +1714,11 @@ export class Spotlight {
     /* ----------------------------------------------------- the round buttons */
 
     /**
-     * The circles show while Alt is held or the pointer is over the top row, and
-     * only while the panel is a capsule: a view has its own header.
+     * The circles show while Alt is held and the panel is a capsule:
+     * a view has its own header.
      */
     #updateCircles() {
-        const show = (this.#altHeld || this.#pointerOver) && !this.#expanded &&
-            this.#mode === MODE_SEARCH;
+        const show = this.#altHeld && !this.#expanded && this.#mode === MODE_SEARCH;
 
         this.#circleRow.visible = show;
 
@@ -2329,16 +2323,18 @@ export class Spotlight {
 
     /**
      * @param {{group: object, meta: object}} item
-     * @returns {St.Bin}
+     * @returns {St.Button}
      */
     #createRow(item) {
         const {group, meta} = item;
 
-        const row = new St.Bin({
+        const row = new St.Button({
             style_class: 'cc-spot-row',
-            reactive: false,
+            can_focus: false,
+            track_hover: false,
             x_expand: true,
         });
+        row.connect('clicked', () => this.#activate(item));
 
         const box = new St.BoxLayout({
             style_class: 'cc-spot-row-content',

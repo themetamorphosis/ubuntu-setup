@@ -7,6 +7,10 @@
     "john.stowers@gmail.com"
   ],
   "settings-schema": "org.gnome.shell.extensions.user-theme",
+  "session-modes": [
+    "user",
+    "unlock-dialog"
+  ],
   "shell-version": [
     "50"
   ],

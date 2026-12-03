@@ -2,36 +2,37 @@
 
 My Ubuntu 26.04 (GNOME 50, Wayland) desktop: a macOS-style **MacTahoe** look, liquid-glass extensions, and my apps. Restore it with one command.
 
-## Fresh install → my PC
+## Restore on Ubuntu 26.04
+
+Run this in a terminal inside your GNOME desktop session. It installs the desktop setup and apps. Put the private archive in `~/Downloads` first to restore the same wallpaper, lock screen and fonts.
 
 ```bash
-sudo apt install -y git
-git clone https://github.com/themetamorphosis/ubuntu-setup.git ~/ubuntu-setup
-cd ~/ubuntu-setup && ./install.sh
+sudo apt-get update && sudo apt-get install -y git && (
+  setup_dir=$(mktemp -d) &&
+  trap 'rm -rf -- "$setup_dir"' EXIT &&
+  git clone --depth 1 https://github.com/themetamorphosis/ubuntu-setup.git "$setup_dir" &&
+  "$setup_dir/install.sh" --apps --no-nvidia
+)
 ```
 
-It installs the look, extensions and settings, then **asks** whether you also want the apps (listed below) and, if there's an NVIDIA GPU, the driver. Answering no keeps it look-only, and then it doesn't need `sudo` at all.
-
-Then **log out and back in** (reboot if the NVIDIA driver was installed).
-
-Options: `--apps` / `--no-apps` (skip the question), `--no-nvidia`, `--extras <file-or-url>`.
-Safe to re-run. Overwritten config files get a one-time `*.pre-ubuntu-setup` backup.
+Log out and back in to load the extensions. The command uses the machine's existing graphics driver. Omit `--no-nvidia` to get the driver prompt on NVIDIA hardware, and reboot if you install a driver.
+Use `--no-apps` for desktop settings only. Running `./install.sh` from a checkout prompts before installing apps and needs no sudo for the desktop-only setup.
+Overwritten config files get a one-time `*.pre-ubuntu-setup` backup.
 
 ## What it sets up
 
 | | |
 |---|---|
-| **Look** | MacTahoe GTK/shell themes (Dark-solid), MacTahoe icons + cursor, libadwaita (GTK4) theme with overrides, SF Pro fonts\* |
-| **Extensions** | Just Perfection, macOS Control Center, Liquid Glass, Liquid Glass Widgets, AppMenu, Stage Mode Arc, Kiwi, Dhruva dock, Rounded Window Corners, User Themes, Workspace Shortcuts / App Launch, + Ubuntu's Tiling Assistant & AppIndicators |
-| **GNOME settings** | All dconf settings: keybindings (Alt+Return terminal, Alt+B browser, Alt+F fullscreen, Alt+D spotlight…), extension settings, app folders, touchpad, mutter… |
-| **Apps (apt)** *(optional)* | Brave, ChatGPT, Claude, GitHub CLI, kitty, mpv, Celluloid, Resources, btop, Docker, Discord |
+| **Look** | MacTahoe GTK and shell themes, MacTahoe icons and cursor, GTK 3 and GTK 4 overrides, SF Pro fonts and wallpaper with the private archive |
+| **Extensions** | Liquid Glass window and dialog effects, Liquid Glass Widgets, GClip and its Liquid Glass companion, Lockscreen Studio, macOS Control Center, Dhruva dock, AppMenu, Kiwi, Just Perfection, Rounded Window Corners, Panel Menu Hover, Sound & System Usage, User Themes, workspace shortcuts, Tiling Assistant and AppIndicators |
+| **GNOME settings** | Keybindings (Alt+Return terminal, Alt+B browser, Alt+F fullscreen, Alt+D Spotlight), dock and app layout, touchpad, workspaces, night light and extension settings |
+| **Apps (apt)** *(optional)* | Brave, ChatGPT, Claude, GitHub CLI, kitty, mpv, Celluloid, Resources, btop, Docker, Discord, IBus Cangjie tables and Iriun Webcam with the private archive |
 | **Apps (snap/flatpak)** *(optional)* | Zed editor, Steam (+ kisak-fresh graphics), Telegram, YACReader |
 | **Configs** | Zed (Onyx theme, VSCode keymap), kitty, btop (tokyo-night), GTK 3/4, fontconfig, default apps (Brave, mpv, kitty), git (gh credential helper) |
 
-## Private extras (fonts + wallpapers)
+## Private extras
 
-Apple fonts and the macOS wallpapers can't be shared publicly, so they are **not in this repo**.
-`./export.sh` packs them into `~/ubuntu-setup-extras.tar.gz` (~600 MB). Keep that file on a USB stick or cloud drive.
+`./export.sh` packages the local fonts, wallpapers, and the installed Iriun Webcam version's installer if its `.deb` is in `~/Downloads`. The archive is private and defaults to `~/ubuntu-setup-extras.tar.gz`. Set `EXTRAS_OUTPUT` to save it elsewhere.
 
 On the new PC, `install.sh` finds it automatically if it's in `~/`, `~/Downloads`, the repo folder, or a mounted USB drive. You can also pass it directly:
 
@@ -40,7 +41,7 @@ On the new PC, `install.sh` finds it automatically if it's in `~/`, `~/Downloads
 ./install.sh --extras https://example.com/my-private-link.tar.gz
 ```
 
-Without it, everything else still installs and you get Ubuntu's default wallpaper and fonts.
+Without the archive, the desktop and lock screen use Ubuntu's default wallpaper and the system substitutes available fonts.
 
 ## Updating the repo after changing your setup
 
@@ -49,8 +50,7 @@ cd ~/ubuntu-setup && ./export.sh
 git add -A && git commit -m "update setup" && git push
 ```
 
-`export.sh` re-captures themes, icons, extensions, configs, dconf settings (with history, window positions and similar private data filtered out), snaps, flatpaks, and apt repos.
-`packages/apt.txt` is hand-edited, so add new apt packages there yourself.
+`export.sh` re-captures themes, icons, extensions, selected config files and GNOME settings, snaps, and flatpaks. Review the diff before pushing. Update `packages/apt.txt` and `apt/` by hand when you change your APT setup.
 
 ## Layout
 
@@ -63,7 +63,7 @@ themes/ icons/    MacTahoe themes
 extensions/       GNOME Shell extensions
 home/             dotfiles, mirrored relative to $HOME
 dconf/            GNOME settings
-extras/           (git-ignored) fonts + wallpapers
+extras/           (git-ignored) manually unpacked private assets
 ```
 
-Not included: hardware-specific settings (monitors), browser profiles and app logins, SSH/GPG keys.
+Display layout, browser profiles and web apps, application logins, clipboard history, and SSH/GPG keys stay local.

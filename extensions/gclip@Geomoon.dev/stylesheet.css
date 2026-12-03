@@ -1,0 +1,329 @@
+/* GClip Extension Stylesheet */
+
+/* Fondo, borde, sombra, filas, entrada y botones vienen del tema del Shell
+   (popup-menu-content, popup-menu-item, button, icon-button, toggle-switch), así que siguen
+   el estilo claro/oscuro. Aquí va el layout, en versión compacta, y al final
+   las paletas de los temas forzados (Light, Dark, Darker). */
+
+.gclip-popup {
+    padding: 10px;
+}
+
+/* Search */
+.gclip-search-row {
+    spacing: 6px;
+    margin-bottom: 6px;
+}
+
+.gclip-popup .gclip-search-entry {
+    padding: 5px 8px;
+    min-height: 0;
+}
+
+.gclip-entry-icon {
+    icon-size: 14px;
+    padding: 0 4px;
+}
+
+/* View switcher */
+.gclip-tab-bar {
+    spacing: 4px;
+    margin-bottom: 6px;
+}
+
+.gclip-popup .gclip-tab {
+    padding: 3px 12px;
+    min-height: 0;
+}
+
+/* List */
+.gclip-list-box {
+    spacing: 2px;
+}
+
+.gclip-popup .gclip-item {
+    padding: 6px 10px;
+    spacing: 8px;
+}
+
+.gclip-item-index {
+    font-size: 0.85em;
+    min-width: 1.6em;
+    text-align: right;
+}
+
+.gclip-item-actions {
+    spacing: 2px;
+}
+
+.gclip-item-action {
+    padding: 3px;
+    border-radius: 999px;
+}
+
+.gclip-item-action:hover {
+    background-color: rgba(255, 255, 255, 0.15);
+}
+
+.gclip-item-action-icon {
+    icon-size: 14px;
+}
+
+.gclip-item-thumbnail {
+    border-radius: 4px;
+}
+
+/* Empty state */
+.gclip-placeholder {
+    spacing: 4px;
+    padding: 32px 20px 16px 20px;
+}
+
+.gclip-placeholder-icon {
+    icon-size: 40px;
+    margin-bottom: 4px;
+}
+
+.gclip-placeholder-title {
+    font-size: 1.1em;
+    font-weight: bold;
+    text-align: center;
+}
+
+.gclip-placeholder-description {
+    text-align: center;
+}
+
+/* Footer */
+.gclip-footer {
+    padding-top: 6px;
+    spacing: 8px;
+}
+
+.gclip-private-box {
+    spacing: 6px;
+}
+
+/* Interruptor nativo en tamaño reducido */
+.gclip-popup .toggle-switch {
+    width: 32px;
+}
+
+.gclip-popup .toggle-switch .handle {
+    width: 14px;
+    height: 14px;
+    margin: 2px;
+}
+
+.gclip-popup .toggle-switch StIcon {
+    icon-size: 10px;
+}
+
+.gclip-footer-icon {
+    icon-size: 14px;
+}
+
+.gclip-popup .gclip-settings-button {
+    padding: 6px;
+    min-height: 0;
+}
+
+.gclip-hints {
+    spacing: 12px;
+    font-size: 0.85em;
+}
+
+.gclip-hint {
+    spacing: 5px;
+}
+
+.gclip-keycap {
+    padding: 1px 5px;
+    border-radius: 5px;
+    border: 1px solid rgba(255, 255, 255, 0.18);
+    background-color: rgba(255, 255, 255, 0.08);
+}
+
+/* Texto e iconos secundarios */
+.gclip-dim {
+    color: rgba(255, 255, 255, 0.6);
+}
+
+/* Fondos claros (estilo claro del Shell o tema Light) */
+.gclip-light .gclip-keycap {
+    border-color: rgba(0, 0, 0, 0.15);
+    background-color: rgba(0, 0, 0, 0.05);
+}
+
+.gclip-light .gclip-item-action:hover {
+    background-color: rgba(0, 0, 0, 0.1);
+}
+
+.gclip-light .gclip-dim {
+    color: rgba(0, 0, 0, 0.6);
+}
+
+/* Tema Dark */
+.gclip-popup.gclip-theme-dark {
+    background-color: #36363a;
+    border: 1px solid #424247;
+    color: #ffffff;
+}
+
+.gclip-theme-dark .gclip-search-entry,
+.gclip-theme-dark .gclip-search-entry:focus {
+    background-color: #48484c;
+    color: #ffffff;
+}
+
+.gclip-theme-dark .gclip-search-entry:hover {
+    background-color: #525256;
+    color: #ffffff;
+}
+
+.gclip-theme-dark .gclip-search-entry StLabel.hint-text {
+    color: rgba(255, 255, 255, 0.6);
+}
+
+.gclip-theme-dark .gclip-tab,
+.gclip-theme-dark .gclip-settings-button {
+    background-color: transparent;
+    color: #ffffff;
+}
+
+.gclip-theme-dark .gclip-tab:hover,
+.gclip-theme-dark .gclip-settings-button:hover {
+    background-color: rgba(255, 255, 255, 0.08);
+    color: #ffffff;
+}
+
+.gclip-theme-dark .gclip-tab:checked,
+.gclip-theme-dark .gclip-tab:active,
+.gclip-theme-dark .gclip-settings-button:active {
+    background-color: rgba(255, 255, 255, 0.14);
+    color: #ffffff;
+}
+
+.gclip-theme-dark .gclip-tab:checked:hover {
+    background-color: rgba(255, 255, 255, 0.18);
+    color: #ffffff;
+}
+
+.gclip-theme-dark .gclip-item {
+    color: #ffffff;
+}
+
+/* !important: algunos temas (Yaru) fijan así el fondo de la fila seleccionada */
+.gclip-theme-dark .gclip-item:selected {
+    background-color: rgba(255, 255, 255, 0.1) !important;
+    color: #ffffff;
+}
+
+.gclip-theme-dark .toggle-switch {
+    background-color: rgba(255, 255, 255, 0.15);
+}
+
+/* Acento del sistema (GNOME 47+), con el naranja de GNOME como fallback */
+.gclip-theme-dark .toggle-switch:checked {
+    background-color: #ed5b00;
+    background-color: -st-accent-color;
+}
+
+.gclip-theme-dark .vhandle {
+    background-color: rgba(255, 255, 255, 0.3);
+}
+
+.gclip-theme-dark .vhandle:hover,
+.gclip-theme-dark .vhandle:active {
+    background-color: rgba(255, 255, 255, 0.45);
+}
+
+/* Tema Light */
+.gclip-popup.gclip-theme-light {
+    background-color: #ffffff;
+    border: 1px solid #e0e0e0;
+    color: #222222;
+}
+
+.gclip-theme-light .gclip-search-entry,
+.gclip-theme-light .gclip-search-entry:focus {
+    background-color: #e5e5e5;
+    color: #222222;
+}
+
+.gclip-theme-light .gclip-search-entry:hover {
+    background-color: #dbdbdb;
+    color: #222222;
+}
+
+.gclip-theme-light .gclip-search-entry StLabel.hint-text {
+    color: rgba(0, 0, 0, 0.6);
+}
+
+.gclip-theme-light .gclip-tab,
+.gclip-theme-light .gclip-settings-button {
+    background-color: transparent;
+    color: #222222;
+}
+
+.gclip-theme-light .gclip-tab:hover,
+.gclip-theme-light .gclip-settings-button:hover {
+    background-color: rgba(0, 0, 0, 0.06);
+    color: #222222;
+}
+
+.gclip-theme-light .gclip-tab:checked,
+.gclip-theme-light .gclip-tab:active,
+.gclip-theme-light .gclip-settings-button:active {
+    background-color: rgba(0, 0, 0, 0.1);
+    color: #222222;
+}
+
+.gclip-theme-light .gclip-tab:checked:hover {
+    background-color: rgba(0, 0, 0, 0.14);
+    color: #222222;
+}
+
+.gclip-theme-light .gclip-item {
+    color: #222222;
+}
+
+/* !important: algunos temas (Yaru) fijan así el fondo de la fila seleccionada */
+.gclip-theme-light .gclip-item:selected {
+    background-color: rgba(0, 0, 0, 0.08) !important;
+    color: #222222;
+}
+
+.gclip-theme-light .toggle-switch {
+    background-color: rgba(0, 0, 0, 0.15);
+}
+
+/* Acento del sistema (GNOME 47+), con el naranja de GNOME como fallback */
+.gclip-theme-light .toggle-switch:checked {
+    background-color: #ed5b00;
+    background-color: -st-accent-color;
+}
+
+.gclip-theme-light .vhandle {
+    background-color: rgba(0, 0, 0, 0.3);
+}
+
+.gclip-theme-light .vhandle:hover,
+.gclip-theme-light .vhandle:active {
+    background-color: rgba(0, 0, 0, 0.45);
+}
+
+/* Tema Darker: el tema Dark con los fondos originales de GClip */
+.gclip-popup.gclip-theme-darker {
+    background-color: rgba(25, 25, 25, 0.98);
+    border: 1px solid rgba(255, 255, 255, 0.15);
+}
+
+.gclip-theme-darker .gclip-search-entry {
+    background-color: rgba(50, 50, 50, 0.8);
+}
+
+.gclip-theme-darker .gclip-search-entry:hover,
+.gclip-theme-darker .gclip-search-entry:focus {
+    background-color: rgba(60, 60, 60, 0.9);
+}

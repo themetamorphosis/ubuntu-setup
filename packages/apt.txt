@@ -17,6 +17,9 @@ kitty
 mpv
 celluloid
 resources
+ibus-table-cangjie-big
+ibus-table-cangjie3
+ibus-table-cangjie5
 # --- docker
 docker.io
 docker-compose-v2

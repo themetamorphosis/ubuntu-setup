@@ -3416,6 +3416,47 @@ StWidget.focused .app-grid-running-dot {
   width: 28em;
 }
 
+/* GNOME's end-session dialog shares the smoked glass used by credential prompts. */
+.modal-dialog.end-session-dialog {
+  color: #f2f4fa;
+  background-color: rgba(28, 30, 41, 0.72);
+  background-gradient-direction: vertical;
+  background-gradient-start: rgba(50, 55, 72, 0.73);
+  background-gradient-end: rgba(24, 26, 36, 0.81);
+  border: 1px solid rgba(207, 220, 255, 0.28);
+  border-radius: 24px;
+  box-shadow: 0 14px 36px rgba(0, 0, 0, 0.48);
+}
+
+.modal-dialog.end-session-dialog.cc-end-session-glass {
+  background-gradient-direction: none;
+}
+
+.modal-dialog.end-session-dialog .message-dialog-description {
+  color: #e3e7f0;
+}
+
+.modal-dialog.end-session-dialog .modal-dialog-button:first-child {
+  background-color: rgba(232, 239, 255, 0.15);
+}
+
+.modal-dialog.end-session-dialog .modal-dialog-button:first-child:hover,
+.modal-dialog.end-session-dialog .modal-dialog-button:first-child:focus {
+  background-color: rgba(232, 239, 255, 0.24);
+}
+
+.modal-dialog.end-session-dialog .modal-dialog-button:first-child:active {
+  background-color: rgba(232, 239, 255, 0.30);
+}
+
+.modal-dialog.end-session-dialog .modal-dialog-button:focus {
+  border: 1px solid rgba(212, 224, 255, 0.68) !important;
+}
+
+.modal-dialog.end-session-dialog .modal-dialog-button:last-child:focus {
+  background-color: st-lighten(-st-accent-color, 9%);
+}
+
 .end-session-dialog .end-session-dialog-battery-warning,
 .end-session-dialog .dialog-list-title {
   color: #E9873A;
@@ -3527,6 +3568,107 @@ StWidget.focused .app-grid-running-dot {
 
 .polkit-dialog-user-layout .polkit-dialog-user-root-label {
   color: #E9873A;
+}
+
+/* GNOME credential prompts use the same smoked-glass palette as the top bar. */
+.modal-dialog.prompt-dialog {
+  color: #f2f4fa;
+  background-color: rgba(28, 30, 41, 0.72);
+  background-gradient-direction: vertical;
+  background-gradient-start: rgba(50, 55, 72, 0.73);
+  background-gradient-end: rgba(24, 26, 36, 0.81);
+  border: 1px solid rgba(207, 220, 255, 0.28);
+  border-radius: 24px;
+  box-shadow: 0 14px 36px rgba(0, 0, 0, 0.48);
+  padding: 16px;
+}
+
+.modal-dialog.prompt-dialog.authentication-glass-backed {
+  background-color: rgba(28, 30, 41, 0.34);
+  background-gradient-start: rgba(57, 64, 86, 0.35);
+  background-gradient-end: rgba(22, 24, 35, 0.53);
+}
+
+.modal-dialog.prompt-dialog .modal-dialog-content-box {
+  padding: 12px 24px 2px;
+  spacing: 11px;
+}
+
+.modal-dialog.prompt-dialog .message-dialog-content {
+  spacing: 10px;
+}
+
+.modal-dialog.prompt-dialog .message-dialog-title {
+  font-family: "SF Pro Display", sans-serif;
+  font-size: 21px;
+  font-weight: 700;
+  color: #f7f8fd;
+}
+
+.modal-dialog.prompt-dialog .message-dialog-description,
+.modal-dialog.prompt-dialog .prompt-dialog-info-label {
+  color: #d3d9e7;
+}
+
+.modal-dialog.prompt-dialog .prompt-dialog-null-label {
+  color: transparent;
+}
+
+.modal-dialog.prompt-dialog .prompt-dialog-error-label {
+  color: #ffadaa;
+}
+
+.modal-dialog.prompt-dialog .polkit-dialog-user-layout {
+  margin-bottom: 2px;
+}
+
+.modal-dialog.prompt-dialog .prompt-dialog-password-entry {
+  background-color: rgba(10, 13, 22, 0.30);
+  border: 2px solid rgba(212, 224, 255, 0.26) !important;
+  caret-color: #f7f8fd;
+  selection-background-color: #375995 !important;
+  color: #f7f8fd;
+}
+
+.modal-dialog.prompt-dialog .prompt-dialog-password-entry:focus {
+  border-color: #a8c5fa !important;
+  background-color: rgba(10, 13, 22, 0.49);
+}
+
+.modal-dialog.prompt-dialog .modal-dialog-button {
+  min-height: 36px;
+  border-radius: 12px;
+  background-color: rgba(232, 239, 255, 0.11);
+  color: #f2f4fa;
+}
+
+.modal-dialog.prompt-dialog .modal-dialog-button:hover,
+.modal-dialog.prompt-dialog .modal-dialog-button:focus {
+  background-color: rgba(232, 239, 255, 0.20);
+}
+
+.modal-dialog.prompt-dialog .modal-dialog-button:active {
+  background-color: rgba(232, 239, 255, 0.26);
+}
+
+.modal-dialog.prompt-dialog .modal-dialog-button:last-child {
+  background-color: rgba(102, 150, 232, 0.86);
+  color: #101a2c !important;
+}
+
+.modal-dialog.prompt-dialog .modal-dialog-button:last-child:hover,
+.modal-dialog.prompt-dialog .modal-dialog-button:last-child:focus {
+  background-color: #a1c3fa;
+}
+
+.modal-dialog.prompt-dialog .modal-dialog-button:last-child:active {
+  background-color: #7ea8ed;
+}
+
+.modal-dialog.prompt-dialog .modal-dialog-button:insensitive,
+.modal-dialog.prompt-dialog .modal-dialog-button:last-child:insensitive {
+  background-color: rgba(210, 223, 255, 0.09);
+  color: rgba(222, 229, 245, 0.52) !important;
 }
 
 .audio-device-selection-dialog .modal-dialog-content-box {

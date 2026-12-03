@@ -3,6 +3,7 @@
 # Run this whenever you change your setup, then commit + push.
 set -euo pipefail
 REPO="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+EXTRAS_OUTPUT="${EXTRAS_OUTPUT:-$HOME/ubuntu-setup-extras.tar.gz}"
 cd "$REPO"
 say() { printf '\033[1;35m==>\033[0m %s\n' "$*"; }
 
@@ -19,17 +20,19 @@ cp -a "$HOME"/.local/share/icons/MacTahoe* icons/
 say "GNOME Shell extensions (user-installed)"
 rm -rf extensions && mkdir -p extensions
 cp -a "$HOME"/.local/share/gnome-shell/extensions/. extensions/
+find extensions -name .git -prune -exec rm -rf -- {} +
 
 # ---------------------------------------------------------------- dotfiles / app configs
 say "App configs"
-rm -rf home && mkdir -p home/.config
+# Keep the repo's portable gh helpers instead of copying the live Git config.
+find home -mindepth 1 -maxdepth 1 ! -name .gitconfig -exec rm -rf -- {} +
 HOME_FILES=(
-  .gitconfig
   .gtkrc-2.0
   .config/kitty
   .config/btop/btop.conf
   .config/btop/themes
   .config/gtk-3.0/settings.ini
+  .config/gtk-3.0/gtk.css
   .config/gtk-4.0
   .config/fontconfig
   .config/mimeapps.list
@@ -57,7 +60,13 @@ DROP_SECTIONS='window-state|/state/|^\[org/gnome/portal|evolution|update-notifie
 # Keys that are history / private / version noise -> dropped.
 DROP_KEYS='^(looking-glass-history|command-history|welcome-dialog-last-shown-version|last-folder-path|recent-files|window-size|window-maximized|window-height|window-width|is-maximized|detected-extra-menus|last-viewed-page|show-hidden)='
 dconf dump / | awk -v ds="$DROP_SECTIONS" -v dk="$DROP_KEYS" '
-  /^\[/ { skip = ($0 ~ ds); if (!skip) print; next }
+  /^\[/ {
+    desktop = ($0 ~ /^\[org\/gnome\/(desktop\/|(mutter|shell)(\/|\])|settings-daemon\/plugins\/|nautilus\/preferences\]|calculator\])/ ||
+               $0 == "[net/nokyan/Resources]")
+    skip = (!desktop || $0 ~ ds)
+    if (!skip) print
+    next
+  }
   skip  { next }
   $0 ~ dk { next }
   { print }
@@ -67,31 +76,31 @@ dconf dump / | awk -v ds="$DROP_SECTIONS" -v dk="$DROP_KEYS" '
 say "Package lists"
 mkdir -p packages
 # Snaps you installed yourself (not Ubuntu's defaults/runtimes)
-snap list 2>/dev/null | awk 'NR>1 {print $1, $4, ($6 ~ /classic/ ? "classic" : "")}' \
+LC_ALL=C snap list 2>/dev/null | awk 'NR>1 {print $1, $4 ($6 ~ /classic/ ? " classic" : "")}' \
   | grep -vE '^(bare|core[0-9]*|snapd|snapd-desktop-integration|gnome-[0-9a-z-]+|gtk-common-themes|mesa-[0-9]+|firefox|firmware-updater|desktop-security-center|prompting-client|snap-store|hwctl) ' \
   > packages/snap.txt || true
 # Flatpaks (user + system)
 flatpak list --app --columns=application,installation 2>/dev/null > packages/flatpak.txt || true
 # packages/apt.txt is hand-curated: edit it when you install something new.
 
-# ---------------------------------------------------------------- third-party apt repos
-say "Third-party apt repositories"
-rm -rf apt && mkdir -p apt/sources apt/keyrings
-for s in /etc/apt/sources.list.d/*; do
-  case "$s" in *ubuntu.sources*|*.orig|*.save) continue;; esac
-  cp "$s" apt/sources/
-  # copy the key each source references
-  grep -ohE '(signed-by=|Signed-By: )[^] ]+' "$s" | sed -E 's/^(signed-by=|Signed-By: )//' | while read -r k; do
-    [ -f "$k" ] && cp "$k" "apt/keyrings/$(basename "$k")" && echo "$(basename "$k") $k" >> apt/keyrings/.paths
-  done
-done
-[ -f apt/keyrings/.paths ] && sort -u -o apt/keyrings/.paths apt/keyrings/.paths
-
 # ---------------------------------------------------------------- private extras (NOT committed)
-say "Private extras -> extras/ (git-ignored: Apple fonts, wallpapers)"
-rm -rf extras && mkdir -p extras/fonts extras/wallpapers
-cp -a "$HOME"/.local/share/fonts/. extras/fonts/ 2>/dev/null || true
-cp -a "$HOME"/.local/share/backgrounds/. extras/wallpapers/ 2>/dev/null || true
-tar -C "$REPO" -czf "$HOME/ubuntu-setup-extras.tar.gz" extras
-say "Done. Private extras archived at ~/ubuntu-setup-extras.tar.gz — keep it on a USB/Drive."
+say "Archiving private fonts, wallpapers, and local installers"
+scratch="$(mktemp -d)"
+archive=""
+trap 'rm -rf -- "$scratch"; if [[ -n "$archive" ]]; then rm -f -- "$archive"; fi' EXIT
+mkdir -p "$scratch/extras"/{fonts,wallpapers,apps}
+for pair in fonts:fonts backgrounds:wallpapers; do
+  source="$HOME/.local/share/${pair%:*}"
+  if [[ -d "$source" ]]; then cp -a "$source/." "$scratch/extras/${pair#*:}/"; fi
+done
+version="$(dpkg-query -W -f='${Version}' iriunwebcam 2>/dev/null || true)"
+iriun="$HOME/Downloads/iriunwebcam-$version.deb"
+if [[ -n "$version" && -f "$iriun" ]]; then
+  cp -- "$iriun" "$scratch/extras/apps/iriunwebcam.deb"
+fi
+archive="$(mktemp -- "$EXTRAS_OUTPUT.XXXXXX")"
+tar -C "$scratch" -czf "$archive" extras
+mv -fT -- "$archive" "$EXTRAS_OUTPUT"
+archive=""
+say "Private extras archived at $EXTRAS_OUTPUT"
 echo "    Now: git add -A && git commit -m 'update setup' && git push"

@@ -190,12 +190,15 @@ export class EmojiPicker {
         const blurOn = this.dockUI.settings.get_boolean('blur-enabled');
         const bgFill = blurOn ? 'rgba(0, 0, 0, 0.18)' : colors.fill;
 
-        const card = new St.BoxLayout({
-            reactive: true,
-            style: `padding: ${CARD_PADDING}px 0 ${CARD_PADDING}px ${CARD_PADDING}px; spacing: 10px; ` +
-                `border-radius: ${CARD_RADIUS}px; background-color: ${bgFill}; ` +
-                `border: ${colors.strokeWidth}px solid ${colors.stroke};`
-        });
+        const card = new St.BoxLayout({ style_class: 'dhruva-emoji-card', reactive: true });
+        const syncStyle = () => {
+            const fill = card.has_style_class_name('desktop-glass-backed') ? 'rgba(25, 28, 39, 0.30)' : bgFill;
+            card.set_style(`padding: ${CARD_PADDING}px 0 ${CARD_PADDING}px ${CARD_PADDING}px; spacing: 10px; ` +
+                `border-radius: ${CARD_RADIUS}px; background-color: ${fill}; ` +
+                `border: ${colors.strokeWidth}px solid ${colors.stroke};`);
+        };
+        card.connectObject('notify::style-class', syncStyle, this);
+        syncStyle();
         setBoxVertical(card, true);
         card.connectObject(
             'button-release-event', () => Clutter.EVENT_STOP,

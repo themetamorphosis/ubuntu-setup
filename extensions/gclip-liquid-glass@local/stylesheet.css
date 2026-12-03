@@ -1,0 +1,76 @@
+.popup-menu-content.gclip-popup.gclip-liquid-glass {
+    background-color: rgba(25, 28, 39, 0.30);
+    border-color: transparent;
+    box-shadow: none;
+    color: white;
+}
+
+.gclip-popup.gclip-liquid-glass .gclip-search-entry,
+.gclip-popup.gclip-liquid-glass .gclip-search-entry:focus {
+    background-color: rgba(255, 255, 255, 0.10);
+    border: 1px solid rgba(255, 255, 255, 0.18);
+    border-radius: 18px;
+    box-shadow: none;
+    color: white;
+    caret-color: white;
+    padding: 7px 10px;
+}
+
+.gclip-popup.gclip-liquid-glass .gclip-search-entry:focus {
+    border-color: rgba(255, 255, 255, 0.32);
+}
+
+.gclip-popup.gclip-liquid-glass .gclip-tab {
+    border-radius: 12px;
+    color: white;
+}
+
+.gclip-popup.gclip-liquid-glass .gclip-tab:checked,
+.gclip-popup.gclip-liquid-glass .gclip-tab:hover,
+.gclip-popup.gclip-liquid-glass .gclip-item:hover,
+.gclip-popup.gclip-liquid-glass .gclip-item:selected {
+    background-color: rgba(255, 255, 255, 0.17);
+}
+
+.gclip-popup.gclip-liquid-glass .gclip-dim,
+.gclip-popup.gclip-liquid-glass .hint-text {
+    color: rgba(255, 255, 255, 0.76);
+}
+
+/* The renderer supplies the backdrop. Keep an understated rim and enough tint for text. */
+.switcher-list.desktop-glass-backed,
+.workspace-switcher.desktop-glass-backed,
+.screenshot-ui-panel.desktop-glass-backed,
+.app-folder-dialog.desktop-glass-backed,
+.modal-dialog.desktop-glass-backed,
+.popup-menu-content.desktop-glass-backed,
+.dhruva-start-menu-box.desktop-glass-backed,
+.dhruva-emoji-card.desktop-glass-backed {
+    background-color: rgba(25, 28, 39, 0.30) !important;
+    background-gradient-direction: none !important;
+    border-color: rgba(210, 222, 255, 0.20) !important;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.36);
+    color: #f2f4fa;
+}
+
+.workspace-switcher.desktop-glass-backed {
+    border-radius: 20px;
+}
+
+.modal-dialog.desktop-glass-backed {
+    border-radius: 24px;
+}
+
+#overview .search-entry.desktop-glass-backed,
+#overview .search-entry.desktop-glass-backed:hover,
+#overview .search-entry.desktop-glass-backed:focus {
+    background-color: rgba(25, 28, 39, 0.40) !important;
+    background-gradient-direction: none !important;
+    border-radius: 18px;
+    border-color: rgba(210, 222, 255, 0.25) !important;
+    color: #f2f4fa;
+}
+
+#overview .search-entry.desktop-glass-backed:focus {
+    border-color: rgba(214, 227, 255, 0.58) !important;
+}

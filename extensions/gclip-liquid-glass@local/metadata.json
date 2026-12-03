@@ -1,0 +1,8 @@
+{
+  "uuid": "gclip-liquid-glass@local",
+  "name": "Desktop Liquid Glass",
+  "description": "Applies the installed Liquid Glass renderer to Clipboard History and additional GNOME desktop surfaces.",
+  "shell-version": [
+    "50"
+  ]
+}
