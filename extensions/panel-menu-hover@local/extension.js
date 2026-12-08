@@ -57,6 +57,7 @@ export default class PanelMenuHover extends Extension {
         this._appleActor = null;
         this._notifications = new NotificationSplit();
         this._notifications.enable();
+        this._enableRightHover();
         this._scheduleCheck(ACTIVE_CHECK_MS);
         this._panelEnterId = Main.panel.connect('enter-event', () => {
             this._scheduleCheck(0);
@@ -91,6 +92,7 @@ export default class PanelMenuHover extends Extension {
     }
 
     disable() {
+        this._disableRightHover();
         this._stopTimer();
         if (this._panelEnterId) {
             Main.panel.disconnect(this._panelEnterId);
@@ -164,6 +166,62 @@ export default class PanelMenuHover extends Extension {
         return Boolean(menu?.sourceActor && Main.panel._rightBox.contains(menu.sourceActor));
     }
 
+    _enableRightHover() {
+        const box = Main.panel._rightBox;
+        this._rightEnterId = box.connect('enter-event', () => {
+            this._scheduleCheck(0);
+            return Clutter.EVENT_PROPAGATE;
+        });
+
+        // With a menu grab, Shell sends pointer handoffs through the menu
+        // manager instead of the panel's enter handler.
+        const manager = Main.panel.menuManager;
+        this._previousChangeMenu = manager._changeMenu;
+        this._hadChangeMenu = Object.hasOwn(manager, '_changeMenu');
+        this._changeMenu = menu => {
+            const [x, y, modifiers] = global.get_pointer();
+            if (this._isRightMenu(menu) && !(modifiers & MOUSE_BUTTONS) &&
+                containsPoint(menu.sourceActor, x, y))
+                this._openRightMenu(menu);
+            else
+                this._previousChangeMenu.call(manager, menu);
+        };
+        manager._changeMenu = this._changeMenu;
+    }
+
+    _disableRightHover() {
+        Main.panel._rightBox.disconnect(this._rightEnterId);
+        const manager = Main.panel.menuManager;
+        if (manager._changeMenu === this._changeMenu) {
+            if (this._hadChangeMenu)
+                manager._changeMenu = this._previousChangeMenu;
+            else
+                delete manager._changeMenu;
+        }
+    }
+
+    _openRightMenu(menu) {
+        const outgoing = Main.panel.menuManager.activeMenu;
+        if (!outgoing || outgoing === menu || !this._isRightMenu(outgoing)) {
+            menu.open(PopupAnimation.NONE);
+            return;
+        }
+
+        // Keep Shell's modal-grab handoff. During open() it synchronously
+        // closes the old menu with a fade, which keeps both backdrops mapped.
+        const close = outgoing.close;
+        const hadClose = Object.hasOwn(outgoing, 'close');
+        outgoing.close = () => close.call(outgoing, PopupAnimation.NONE);
+        try {
+            menu.open(PopupAnimation.NONE);
+        } finally {
+            if (hadClose)
+                outgoing.close = close;
+            else
+                delete outgoing.close;
+        }
+    }
+
     _overPopup(menu, x, y) {
         if (containsPoint(menu.actor, x, y))
             return true;
@@ -211,7 +269,7 @@ export default class PanelMenuHover extends Extension {
         const menu = Main.sessionMode.isLocked ? null : this._menuAt(x, y);
         if (menu !== this._hovered) {
             this._hovered = menu;
-            this._openAfter = menu ? now + OPEN_DELAY_US : 0;
+            this._openAfter = menu ? now + (this._isRightMenu(menu) ? 0 : OPEN_DELAY_US) : 0;
         }
 
         if (menu && active === menu)
@@ -246,7 +304,10 @@ export default class PanelMenuHover extends Extension {
             (!active && (Main.actionMode & (Shell.ActionMode.NORMAL | Shell.ActionMode.OVERVIEW)));
         if (canOpen && this._openAfter && now >= this._openAfter) {
             this._openAfter = 0;
-            menu.open(active ? PopupAnimation.FADE : PopupAnimation.FULL);
+            if (this._isRightMenu(menu))
+                this._openRightMenu(menu);
+            else
+                menu.open(active ? PopupAnimation.FADE : PopupAnimation.FULL);
             if (menu.isOpen && Main.panel.menuManager.activeMenu === menu) {
                 if (this._hoverMenu !== menu)
                     this._trackHoverMenu(menu);
@@ -256,6 +317,7 @@ export default class PanelMenuHover extends Extension {
         }
 
         if (this._closeAfter && now >= this._closeAfter)
-            this._hoverMenu.close(PopupAnimation.FADE);
+            this._hoverMenu.close(this._isRightMenu(this._hoverMenu)
+                ? PopupAnimation.NONE : PopupAnimation.FADE);
     }
 }
