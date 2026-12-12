@@ -1,10 +1,21 @@
-# ubuntu-setup
+<p align="center">
+  <img src="docs/desktop.svg" width="100%" alt="Ubuntu Setup — my MacTahoe and Liquid Glass desktop on Ubuntu 26.04, GNOME 50 and Wayland">
+</p>
 
-My Ubuntu 26.04 (GNOME 50, Wayland) desktop: a macOS-style **MacTahoe** look, liquid-glass extensions, and my apps. Restore it with one command.
+<p align="center">
+  <a href="#quick-start"><strong>Quick start</strong></a> &nbsp; · &nbsp;
+  <a href="#desktop">Desktop</a> &nbsp; · &nbsp;
+  <a href="#shortcuts">Shortcuts</a> &nbsp; · &nbsp;
+  <a href="#private-extras">Private extras</a> &nbsp; · &nbsp;
+  <a href="#save-your-setup">Save your setup</a>
+</p>
 
-## Restore on Ubuntu 26.04
+## Quick start
 
-Run this in a terminal inside your GNOME desktop session. It installs the desktop setup and apps. Put the private archive in `~/Downloads` first to restore the same wallpaper, lock screen and fonts.
+This is my **Ubuntu 26.04** desktop, from the glass menus and dock to the shortcuts I use every day. Run the command below in a terminal inside your **GNOME session** to restore it.
+
+> [!IMPORTANT]
+> This installs apps, adds third-party APT repositories, adds your account to the Docker group and applies my GNOME settings. For the desktop alone, replace `--apps` with `--no-apps`. For my fonts and wallpaper, put the [private archive](#private-extras) in `~/Downloads` first.
 
 ```bash
 sudo apt-get update && sudo apt-get install -y git && (
@@ -15,61 +26,111 @@ sudo apt-get update && sudo apt-get install -y git && (
 )
 ```
 
-Log out and back in to load the extensions. The command uses the machine's existing graphics driver. Omit `--no-nvidia` to get the driver prompt on NVIDIA hardware, and reboot if you install a driver.
-Use `--no-apps` for desktop settings only. Running `./install.sh` from a checkout prompts before installing apps and needs no sudo for the desktop-only setup.
-Overwritten config files get a one-time `*.pre-ubuntu-setup` backup.
+**Log out and back in** to load the extensions. The command keeps your current graphics driver.
 
-## What it sets up
+<details>
+<summary><strong>Install options and backups</strong></summary>
 
-| | |
-|---|---|
-| **Look** | MacTahoe GTK and shell themes, MacTahoe icons and cursor, GTK 3 and GTK 4 overrides, SF Pro fonts and wallpaper with the private archive |
-| **Extensions** | Liquid Glass menus and dock, Liquid Glass Widgets, GClip and its Liquid Glass companion, Lockscreen Studio, macOS Control Center, Dhruva dock, AppMenu, Kiwi, Just Perfection, Rounded Window Corners, Panel Menu Hover, Sound & System Usage, User Themes, workspace shortcuts, Tiling Assistant and AppIndicators |
-| **GNOME settings** | Keybindings (Alt+Return terminal, Alt+B browser, Alt+F fullscreen, Alt+D Spotlight), dock and app layout, touchpad, three workspaces, night light and extension settings |
-| **Apps (apt)** *(optional)* | Brave, ChatGPT, Claude, GitHub CLI, kitty, mpv, Celluloid, Resources, btop, Docker, Discord, GSmartControl, MangoDisk, IBus Cangjie tables and Iriun Webcam with the private archive |
-| **Apps (snap/flatpak)** *(optional)* | Zed editor, Steam (+ kisak-fresh graphics), Telegram, LibreOffice, YACReader |
-| **Configs** | Zed (Onyx theme, VSCode keymap, reuse the existing window from the CLI), kitty, btop (tokyo-night), GTK 3/4, fontconfig, default apps (Brave, mpv, kitty), git (gh credential helper) |
+From a local checkout, run [`./install.sh`](install.sh) to choose interactively.
 
-## Lock screen
+| Option | What it does |
+| --- | --- |
+| `--apps` | Install the desktop and apps without the app selection prompt |
+| `--no-apps --no-nvidia` | Restore only the desktop, without sudo |
+| `--no-nvidia` | Skip the driver prompt. Omit this on NVIDIA hardware to get the prompt, then reboot if you install a driver |
+| `--extras FILE` | Use a local archive or a private download URL |
 
-Both MacTahoe themes style the lock screen clock and password field. Restore leaves your automatic locking, idle timeout and accessibility preferences in place.
+Changed app config files get a one-time `*.pre-ubuntu-setup` backup. An existing `~/.gitconfig` stays in place. The backup does not cover GNOME settings.
 
-To keep the display on after locking, enable **Keep Lock Screen Visible** in Extensions after logging back in. It suppresses GNOME’s screen saver activation signal, so other apps listening for that signal may miss lock events. The extension is off by default on restore.
+</details>
+
+## Desktop
+
+| | What I use |
+| --- | --- |
+| 🎨 **Appearance** | MacTahoe light and dark themes, matching icons and cursor, GTK 3 and 4 overrides |
+| 🫧 **Glass** | Liquid Glass menus, dock and widgets, macOS Control Center, rounded window corners |
+| 🧭 **Navigation** | Dhruva dock, AppMenu, Panel Menu Hover, three workspaces, Tiling Assistant and touchpad settings |
+| 🌙 **After dark** | Night Light at 3900 K, Lockscreen Studio, a custom clock and a rounded password field |
+| 🛠️ **Tools** | GClip with Liquid Glass, Sound & System Usage, Kiwi, Just Perfection, User Themes and AppIndicators |
+
+<details>
+<summary><strong>Apps and dotfiles</strong></summary>
+
+- **Browser and communication** — Brave, ChatGPT, Claude, Discord and Telegram.
+- **Development** — Zed with Onyx and VSCode keybindings, kitty, GitHub CLI, Docker, Make and G++. Zed reuses the existing window when opened from the terminal.
+- **Media and productivity** — LibreOffice, YACReader, mpv, Celluloid, Steam with kisak-fresh graphics, IBus Cangjie tables and Iriun Webcam when its installer is in the private archive.
+- **System tools** — Resources, btop with Tokyo Night, GSmartControl and MangoDisk.
+- **Defaults** — Brave for browsing, mpv for video, kitty for the terminal, fontconfig settings and a GitHub CLI credential helper for new Git configs.
+
+Browse the [APT list](packages/apt.txt), [Snaps](packages/snap.txt), [Flatpaks](packages/flatpak.txt), [direct installs](install.sh) and [dotfiles](home/).
+
+</details>
+
+<details>
+<summary><strong>Keep the lock screen visible</strong></summary>
+
+Restore preserves your automatic locking, idle timeout and accessibility preferences. To keep the display on after locking, enable **Keep Lock Screen Visible** in Extensions after logging back in.
+
+This extension is off by default. It suppresses GNOME’s screen saver activation signal, so other apps listening for that signal may miss lock events.
+
+</details>
+
+## Shortcuts
+
+| Action | Keys | Action | Keys |
+| --- | --- | --- | --- |
+| Terminal | <kbd>Alt</kbd> + <kbd>Enter</kbd> | Browser | <kbd>Alt</kbd> + <kbd>B</kbd> |
+| Spotlight | <kbd>Alt</kbd> + <kbd>D</kbd> | Fullscreen | <kbd>Alt</kbd> + <kbd>F</kbd> |
 
 ## Private extras
 
-`./export.sh` packages the local fonts, wallpapers, and the installed Iriun Webcam version's installer if its `.deb` is in `~/Downloads`. The archive is private and defaults to `~/ubuntu-setup-extras.tar.gz`. Set `EXTRAS_OUTPUT` to save it elsewhere.
+[`./export.sh`](export.sh) bundles local fonts, wallpapers and the installed version of Iriun Webcam if its matching `.deb` is in `~/Downloads`. The archive defaults to `~/ubuntu-setup-extras.tar.gz`. Set `EXTRAS_OUTPUT` to change the destination.
 
-On the new PC, `install.sh` finds it automatically if it's in `~/`, `~/Downloads`, the repo folder, or a mounted USB drive. You can also pass it directly:
+On the new PC, put the archive in `~/Downloads`, your home directory, the repo folder or a mounted USB drive. The installer finds it automatically. Without it, Ubuntu uses available fonts and falls back to its default wallpaper if the saved image is missing.
+
+<details>
+<summary><strong>Specify an archive manually</strong></summary>
+
+Choose one of these commands from a local checkout.
 
 ```bash
 ./install.sh --extras /path/to/ubuntu-setup-extras.tar.gz
 ./install.sh --extras https://example.com/my-private-link.tar.gz
 ```
 
-Without the archive, the desktop and lock screen use Ubuntu's default wallpaper and the system substitutes available fonts.
+</details>
 
-## Updating the repo after changing your setup
+## Save your setup
+
+After changing your desktop, capture the themes, icons, extensions, selected configs, GNOME settings, Snaps and Flatpaks in your checkout.
 
 ```bash
 cd ~/ubuntu-setup && ./export.sh
-git add -A && git commit -m "update setup" && git push
+git status --short
+git diff --stat
 ```
 
-`export.sh` re-captures themes, icons, extensions, selected config files and GNOME settings, snaps, and flatpaks. Review the diff before pushing. Update `packages/apt.txt` and `apt/` by hand when you change your APT setup.
+Review the changes and any new files before publishing. Update [`packages/apt.txt`](packages/apt.txt) and [`apt/`](apt/) by hand when you change APT packages or sources.
 
-## Layout
-
-```
-install.sh        one-click restore
-export.sh         capture current PC → repo
-packages/         apt.txt, snap.txt, flatpak.txt
-apt/              third-party repo definitions + signing keys
-themes/ icons/    MacTahoe themes
-extensions/       GNOME Shell extensions
-home/             dotfiles, mirrored relative to $HOME
-dconf/            GNOME settings
-extras/           (git-ignored) manually unpacked private assets
+```bash
+git add -A && git commit -m "Update desktop setup" && git push
 ```
 
-Display layout, browser profiles and web apps, application logins, clipboard history, and SSH/GPG keys stay local.
+<details>
+<summary><strong>Repository map</strong></summary>
+
+| Path | Contents |
+| --- | --- |
+| [`install.sh`](install.sh) · [`export.sh`](export.sh) | Restore and capture scripts |
+| [`packages/`](packages/) · [`apt/`](apt/) | Package lists, third-party repositories and signing keys |
+| [`themes/`](themes/) · [`icons/`](icons/) | MacTahoe themes, icons and cursors |
+| [`extensions/`](extensions/) · [`dconf/`](dconf/) | GNOME Shell extensions and desktop settings |
+| [`home/`](home/) | Dotfiles relative to `$HOME` |
+| `extras/` | Manually unpacked private assets, ignored by Git |
+
+</details>
+
+Display layout, browser profiles and web apps, application logins, clipboard history and SSH/GPG keys stay local.
+
+<p align="center"><a href="#quick-start">↑ Back to quick start</a></p>

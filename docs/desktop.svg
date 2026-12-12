@@ -1,0 +1,81 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1120 350" width="1120" height="350" role="img" aria-labelledby="title desc">
+  <title id="title">Ubuntu Setup</title>
+  <desc id="desc">A floating terminal over a mountain lake at dusk. Ubuntu 26.04, GNOME 50 and Wayland.</desc>
+  <style>
+    text { font-family: Ubuntu, "Segoe UI", sans-serif; fill: white }
+    .mono text { font-family: "Ubuntu Mono", Consolas, monospace; font-size: 18px }
+    @media (prefers-reduced-motion: no-preference) {
+      .window { animation: float 7s ease-in-out infinite }
+      .glint { animation: shine 4s ease-in-out infinite }
+      .cursor { animation: shine 1.5s ease-in-out infinite }
+      .waves { animation: drift 6s ease-in-out infinite }
+      @keyframes float { 50% { transform: translateY(-8px) } }
+      @keyframes shine { 50% { opacity: .18 } }
+      @keyframes drift { 50% { transform: translateX(7px); opacity: .45 } }
+    }
+  </style>
+  <defs>
+    <clipPath id="frame"><rect width="1120" height="350" rx="25"/></clipPath>
+    <radialGradient id="sky" cx=".54" cy=".81" r=".79">
+      <stop stop-color="#ffad73"/><stop offset=".22" stop-color="#df6889"/>
+      <stop offset=".47" stop-color="#7044a1"/><stop offset=".8" stop-color="#292456"/><stop offset="1" stop-color="#101731"/>
+    </radialGradient>
+    <linearGradient id="lake" x2="0" y2="1">
+      <stop stop-color="#ad619a"/><stop offset="1" stop-color="#20214f"/>
+    </linearGradient>
+    <linearGradient id="glass" x2="1" y2="1">
+      <stop stop-color="#312444" stop-opacity=".87"/><stop offset="1" stop-color="#0d102b" stop-opacity=".94"/>
+    </linearGradient>
+    <linearGradient id="rim" x2=".7" y2="1">
+      <stop stop-color="#fff" stop-opacity=".8"/><stop offset="1" stop-color="#cbbaff" stop-opacity=".27"/>
+    </linearGradient>
+    <path id="star" d="M0-6Q0 0 5 0Q0 0 0 6Q0 0-5 0Q0 0 0-6" fill="#fff"/>
+  </defs>
+  <g clip-path="url(#frame)" xmlns:xlink="http://www.w3.org/1999/xlink">
+    <rect width="1120" height="350" fill="url(#sky)"/>
+    <g fill="white" opacity=".65">
+      <circle cx="47" cy="51" r="1"/><circle cx="195" cy="29" r="1.4"/><circle cx="271" cy="74" r="1"/>
+      <circle cx="375" cy="33" r="1"/><circle cx="450" cy="88" r="1.2"/><circle cx="501" cy="41" r="1"/>
+      <circle cx="557" cy="117" r="1"/><circle cx="627" cy="72" r="1.4"/><circle cx="713" cy="25" r="1"/>
+      <circle cx="911" cy="42" r="1"/><circle cx="1072" cy="61" r="1.4"/><circle cx="1093" cy="159" r="1"/>
+    </g>
+    <g class="glint">
+      <use xlink:href="#star" x="331" y="59"/><use xlink:href="#star" x="549" y="67"/>
+      <use xlink:href="#star" x="807" y="39"/><use xlink:href="#star" x="1075" y="120"/>
+    </g>
+    <circle cx="596" cy="239" r="52" fill="#ffcf92" opacity=".14"/>
+    <circle cx="596" cy="239" r="39" fill="#ffdfaf"/>
+    <path fill="#794084" d="M0 217L303 197 428 233 498 203 582 264 667 219 713 234 869 148 1120 184V350H0Z"/>
+    <path fill="#472e70" d="M0 162L200 200 362 262 448 228 534 268 612 274 714 241 852 262 1120 142V350H0Z"/>
+    <path fill="url(#lake)" d="M0 274H1120V350H0Z"/>
+    <path fill="#ffb27c" opacity=".42" d="M565 274H627L697 350H487Z"/>
+    <path class="waves" stroke="#ffdab2" stroke-width="2" stroke-linecap="round" d="M561 277h64m-47 5h53m-74 6h49m-25 8h56m-92 8h63m-28 11h72m-113 12h57m-22 13h77"/>
+    <path fill="#211d49" d="M0 193L169 250 308 230 472 287 332 296 0 315ZM1120 205L955 255 760 290 901 302 1120 295Z"/>
+    <path fill="#11152f" d="M0 245L181 301 344 313 507 350H0ZM1120 268L946 310 781 320 684 350H1120Z"/>
+    <g transform="translate(64 82)">
+      <text font-size="16" font-weight="bold" letter-spacing="4" style="fill:#ffd6bd">MY GNOME DESKTOP</text>
+      <text y="83" font-size="72" font-weight="bold" letter-spacing="-3">Ubuntu Setup</text>
+      <text y="127" font-size="23">MacTahoe  ·  Liquid Glass  ·  One command</text>
+      <g transform="translate(0 154)" font-size="16" font-weight="bold" text-anchor="middle">
+        <g fill="#161731" fill-opacity=".68" stroke="#ffffff" stroke-opacity=".35">
+          <rect width="146" height="36" rx="18"/><rect x="156" width="130" height="36" rx="18"/><rect x="296" width="112" height="36" rx="18"/>
+        </g>
+        <text x="73" y="24">Ubuntu 26.04</text><text x="221" y="24">GNOME 50</text><text x="352" y="24">Wayland</text>
+      </g>
+    </g>
+    <g class="window">
+      <rect x="688" y="83" width="368" height="214" rx="20" fill="#100f25" opacity=".28"/>
+      <rect x="688" y="71" width="368" height="214" rx="20" fill="url(#glass)" stroke="url(#rim)" stroke-width="1.5"/>
+      <circle cx="714" cy="94" r="6" fill="#ff6966"/><circle cx="734" cy="94" r="6" fill="#ffca59"/><circle cx="754" cy="94" r="6" fill="#52da87"/>
+      <text x="872" y="99" text-anchor="middle" font-size="15" opacity=".75">~/ubuntu-setup</text>
+      <path stroke="white" opacity=".16" d="M688 116H1056"/>
+      <g class="mono" transform="translate(714 150)">
+        <text><tspan style="fill:#ffad85">❯</tspan> ./install.sh --apps</text>
+        <text y="34"><tspan style="fill:#85f2c2">✓</tspan> MacTahoe themes</text>
+        <text y="65"><tspan style="fill:#85f2c2">✓</tspan> GNOME extensions</text>
+        <text y="99" style="fill:#ffad85">❯</text>
+        <rect class="cursor" x="21" y="83" width="10" height="19" fill="#ffcfb4"/>
+      </g>
+    </g>
+  </g>
+</svg>
