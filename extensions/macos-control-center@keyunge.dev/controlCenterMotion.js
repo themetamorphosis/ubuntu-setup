@@ -115,7 +115,12 @@ export function configureControlCenterMotion(panel, path) {
         owner: 'control-center',
         menu,
         collect: () => collectBubbles(menu.box),
-        onActive: active => setGlassActive(menu.box, active),
+        onActive: active => {
+            // While hidden, keep the settled tile styles for the next open.
+            // A visible sheet still needs the fallback if glass drops out.
+            if (active || actor.mapped)
+                setGlassActive(menu.box, active);
+        },
         radiusOf: glassRadiusOf,
         material: MENU_GLASS,
         keepDuringFade: true,
@@ -167,6 +172,20 @@ export function configureControlCenterMotion(panel, path) {
     prepareId = GLib.idle_add(GLib.PRIORITY_DEFAULT_IDLE, () => {
         prepareId = 0;
         glass?.prepare();
+        // Resolve styles once while idle so the first open can reuse the
+        // theme nodes. Avoid loading hidden gallery and edit controls.
+        const prepareStyles = widget => {
+            if (widget instanceof St.Widget)
+                widget.ensure_style();
+            for (const child of widget.get_children()) {
+                if (child.visible)
+                    prepareStyles(child);
+            }
+        };
+        if (actor.get_stage() && !actor.mapped) {
+            prepareStyles(actor);
+            menu.box.get_preferred_size();
+        }
         refreshBluetooth();
         return GLib.SOURCE_REMOVE;
     });

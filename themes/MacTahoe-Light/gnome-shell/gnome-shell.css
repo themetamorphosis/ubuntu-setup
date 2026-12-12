@@ -5281,3 +5281,45 @@ StWidget.focused .app-grid-running-dot {
 .popup-menu-player-icons-icon {
   background: rgba(0, 0, 0, 0.12) !important;
 }
+/* Lock screen */
+.unlock-dialog .unlock-dialog-clock {
+  spacing: 4px;
+  padding-bottom: 12px;
+}
+
+.unlock-dialog .unlock-dialog-clock-time {
+  padding-top: 0;
+  font-weight: 600;
+  text-shadow: 0 3px 18px rgba(6, 14, 29, 0.55);
+}
+
+.unlock-dialog .unlock-dialog-clock-date {
+  font-weight: 500;
+  text-shadow: 0 2px 10px rgba(6, 14, 29, 0.8);
+}
+
+.unlock-dialog .unlock-dialog-clock-hint {
+  padding-top: 18px;
+  color: rgba(255, 255, 255, 0.82);
+  text-shadow: 0 2px 8px rgba(6, 14, 29, 0.8);
+}
+
+.unlock-dialog .login-dialog-prompt-entry {
+  border: 1px solid rgba(255, 255, 255, 0.42);
+  border-radius: 999px;
+  min-height: 42px;
+  color: white;
+  caret-color: white;
+  background-color: rgba(24, 32, 48, 0.64);
+  box-shadow: 0 5px 18px rgba(6, 14, 29, 0.25);
+}
+
+.unlock-dialog .login-dialog-prompt-entry:focus {
+  border-color: rgba(190, 220, 255, 0.95);
+  background-color: rgba(31, 42, 62, 0.78);
+}
+
+.unlock-dialog .login-dialog-prompt-entry .hint-text,
+.unlock-dialog .login-dialog-prompt-entry StIcon {
+  color: rgba(255, 255, 255, 0.84);
+}

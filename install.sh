@@ -186,7 +186,10 @@ mkdir -p ~/.icons && ln -sfn ~/.local/share/icons/MacTahoe-light ~/.icons/MacTah
 say "Installing GNOME Shell extensions"
 EXT_DIR=~/.local/share/gnome-shell/extensions
 mkdir -p "$EXT_DIR" && cp -a extensions/. "$EXT_DIR/"
-for s in "$EXT_DIR"/*/schemas; do [ -d "$s" ] && glib-compile-schemas "$s" 2>/dev/null || true; done
+for s in extensions/*/schemas; do
+  [ -d "$s" ] || continue
+  try glib-compile-schemas "$EXT_DIR/${s#extensions/}"
+done
 
 say "Installing app configs (kitty, btop, gtk, fonts config, default apps...)"
 HOME_REPLACEMENT="${HOME//\\/\\\\}"

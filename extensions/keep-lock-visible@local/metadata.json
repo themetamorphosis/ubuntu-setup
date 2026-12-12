@@ -1,0 +1,7 @@
+{
+  "uuid": "keep-lock-visible@local",
+  "name": "Keep Lock Screen Visible",
+  "description": "Keep the GNOME lock screen visible until suspend",
+  "shell-version": ["50"],
+  "session-modes": ["user", "unlock-dialog"]
+}

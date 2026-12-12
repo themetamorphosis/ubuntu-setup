@@ -27,8 +27,14 @@ Overwritten config files get a one-time `*.pre-ubuntu-setup` backup.
 | **Extensions** | Liquid Glass menus and dock, Liquid Glass Widgets, GClip and its Liquid Glass companion, Lockscreen Studio, macOS Control Center, Dhruva dock, AppMenu, Kiwi, Just Perfection, Rounded Window Corners, Panel Menu Hover, Sound & System Usage, User Themes, workspace shortcuts, Tiling Assistant and AppIndicators |
 | **GNOME settings** | Keybindings (Alt+Return terminal, Alt+B browser, Alt+F fullscreen, Alt+D Spotlight), dock and app layout, touchpad, three workspaces, night light and extension settings |
 | **Apps (apt)** *(optional)* | Brave, ChatGPT, Claude, GitHub CLI, kitty, mpv, Celluloid, Resources, btop, Docker, Discord, GSmartControl, MangoDisk, IBus Cangjie tables and Iriun Webcam with the private archive |
-| **Apps (snap/flatpak)** *(optional)* | Zed editor, Steam (+ kisak-fresh graphics), Telegram, YACReader |
-| **Configs** | Zed (Onyx theme, VSCode keymap), kitty, btop (tokyo-night), GTK 3/4, fontconfig, default apps (Brave, mpv, kitty), git (gh credential helper) |
+| **Apps (snap/flatpak)** *(optional)* | Zed editor, Steam (+ kisak-fresh graphics), Telegram, LibreOffice, YACReader |
+| **Configs** | Zed (Onyx theme, VSCode keymap, reuse the existing window from the CLI), kitty, btop (tokyo-night), GTK 3/4, fontconfig, default apps (Brave, mpv, kitty), git (gh credential helper) |
+
+## Lock screen
+
+Both MacTahoe themes style the lock screen clock and password field. Restore leaves your automatic locking, idle timeout and accessibility preferences in place.
+
+To keep the display on after locking, enable **Keep Lock Screen Visible** in Extensions after logging back in. It suppresses GNOME’s screen saver activation signal, so other apps listening for that signal may miss lock events. The extension is off by default on restore.
 
 ## Private extras
 

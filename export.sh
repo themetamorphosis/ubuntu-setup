@@ -55,10 +55,11 @@ done
 # ---------------------------------------------------------------- GNOME settings (dconf)
 say "GNOME settings (dconf, filtered for privacy)"
 mkdir -p dconf
+# Preserve the destination's accessibility, automatic locking and idle settings.
 # Sections that are per-machine state, history or private -> dropped.
-DROP_SECTIONS='window-state|/state/|^\[org/gnome/portal|evolution|update-notifier|apps/update-manager|baobab|papers|^\[org/gnome/control-center\]|file-chooser|system/location|goa|settings-daemon/global-shortcuts/|notifications/application/|^\[org/gnome/clocks\]|world-clocks|color-chooser'
+DROP_SECTIONS='^\[org/gnome/desktop/(a11y/|session\])|window-state|/state/|^\[org/gnome/portal|evolution|update-notifier|apps/update-manager|baobab|papers|^\[org/gnome/control-center\]|file-chooser|system/location|goa|settings-daemon/global-shortcuts/|notifications/application/|^\[org/gnome/clocks\]|world-clocks|color-chooser'
 # Keys that are history / private / version noise -> dropped.
-DROP_KEYS='^(looking-glass-history|command-history|welcome-dialog-last-shown-version|last-folder-path|recent-files|window-size|window-maximized|window-height|window-width|is-maximized|detected-extra-menus|last-viewed-page|show-hidden)='
+DROP_KEYS='^(toolkit-accessibility|idle-dim|idle-delay|lock-enabled|ubuntu-lock-on-suspend|last-selected-power-profile|application-children|looking-glass-history|command-history|welcome-dialog-last-shown-version|last-folder-path|recent-files|window-size|window-maximized|window-height|window-width|is-maximized|detected-extra-menus|last-viewed-page|show-hidden)='
 dconf dump / | awk -v ds="$DROP_SECTIONS" -v dk="$DROP_KEYS" '
   /^\[/ {
     desktop = ($0 ~ /^\[org\/gnome\/(desktop\/|(mutter|shell)(\/|\])|settings-daemon\/plugins\/|nautilus\/preferences\]|calculator\])/ ||
@@ -70,7 +71,11 @@ dconf dump / | awk -v ds="$DROP_SECTIONS" -v dk="$DROP_KEYS" '
   skip  { next }
   $0 ~ dk { next }
   { print }
-' | sed "s|$HOME|@HOME@|g" > dconf/settings.ini
+' | sed -E -e "/^enabled-extensions=/ {
+    s/'keep-lock-visible@local', *//
+    s/(, *)?'keep-lock-visible@local'//
+    s/^enabled-extensions=\[\]$/enabled-extensions=@as []/
+  }" | sed "s|$HOME|@HOME@|g" > dconf/settings.ini
 
 # ---------------------------------------------------------------- packages
 say "Package lists"

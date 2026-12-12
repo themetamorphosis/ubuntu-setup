@@ -1,4 +1,5 @@
 gaming-graphics-core26 kisak-fresh/stable
+libreoffice latest/stable
 steam latest/stable
 telegram-desktop latest/stable
 zed latest/stable classic
