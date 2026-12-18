@@ -1,1 +1,3 @@
+com.github.libresprite.LibreSprite	user
+com.orama_interactive.Pixelorama	user
 com.yacreader.YACReader	user

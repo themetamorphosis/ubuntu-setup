@@ -68,6 +68,14 @@ if [ "$DO_APPS" = 1 ] && [ -z "$DO_NVIDIA" ]; then
   fi
 fi
 
+# Check desktop tools before changing the home directory.
+for tool in dconf gsettings glib-compile-schemas fc-cache; do
+  if ! command -v "$tool" >/dev/null; then
+    echo "Missing $tool. Run sudo apt install dconf-cli libglib2.0-bin fontconfig and retry." >&2
+    exit 1
+  fi
+done
+
 # ---------------------------------------------------------------- private extras
 EXTRAS_DIR="$REPO/extras"
 if [ -z "$EXTRAS" ]; then

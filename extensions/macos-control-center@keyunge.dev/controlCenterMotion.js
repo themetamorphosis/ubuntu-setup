@@ -110,15 +110,26 @@ export function configureControlCenterMotion(panel, path) {
     menu.open = animate => open(animate & PopupAnimation.FADE);
     menu.close = animate => close(animate & PopupAnimation.FADE);
 
+    // The layout stays fixed between edits. Keep only the actor list,
+    // never the rectangles: transforms, fade and live backdrop still update.
+    let bubbles = null;
+    const collectPanel = () => {
+        if (panel._editMode || panel._gallery?.visible || panel._adopted?.size) {
+            bubbles = null;
+            return collectBubbles(menu.box);
+        }
+        return bubbles ??= collectBubbles(menu.box);
+    };
     const glass = glassAvailable ? new MenuGlass({
         path,
         owner: 'control-center',
         menu,
-        collect: () => collectBubbles(menu.box),
+        collect: collectPanel,
         onActive: active => {
             // While hidden, keep the settled tile styles for the next open.
             // A visible sheet still needs the fallback if glass drops out.
-            if (active || actor.mapped)
+            if ((active || actor.mapped) &&
+                (!active || !menu.box.has_style_class_name('cc-glass-active') || panel._editMode || panel._adopted?.size))
                 setGlassActive(menu.box, active);
         },
         radiusOf: glassRadiusOf,
@@ -130,9 +141,14 @@ export function configureControlCenterMotion(panel, path) {
     let prepareId = 0;
     let needsRefresh = false;
     let bluetoothProbe = null;
+    let lastProbe = 0;
 
     const refreshBluetooth = () => {
-        if (!bluetoothProbe) {
+        const now = GLib.get_monotonic_time();
+        // BlueZ already watches power and service changes. Coalesce probes
+        // on fast pointer handoffs without preventing a new USB adapter scan.
+        if (!bluetoothProbe && (!lastProbe || now - lastProbe > 2000000)) {
+            lastProbe = now;
             bluetoothProbe = panel._initBluetooth()
                 .catch(error => console.warn(`[macos-control-center] Bluetooth refresh failed: ${error.message}`))
                 .finally(() => { bluetoothProbe = null; });
@@ -161,6 +177,7 @@ export function configureControlCenterMotion(panel, path) {
     };
 
     menu.connectObject('open-state-changed', (_menu, open) => {
+        bubbles = null;
         needsRefresh = open;
         if (open)
             queueRefresh();
@@ -169,9 +186,12 @@ export function configureControlCenterMotion(panel, path) {
     }, panel);
     actor.connectObject('transitions-completed', queueRefresh, panel);
 
-    prepareId = GLib.idle_add(GLib.PRIORITY_DEFAULT_IDLE, () => {
+    glass?.prepare();
+    // Allow asynchronous shader loading and theme setup to finish first.
+    prepareId = GLib.timeout_add(GLib.PRIORITY_DEFAULT_IDLE, 450, () => {
         prepareId = 0;
-        glass?.prepare();
+        if (glass?.ready && !actor.mapped)
+            setGlassActive(menu.box, true);
         // Resolve styles once while idle so the first open can reuse the
         // theme nodes. Avoid loading hidden gallery and edit controls.
         const prepareStyles = widget => {

@@ -36,3 +36,155 @@ window.dialog {
   background-image: linear-gradient(to bottom,
     mix(@dialog_bg_color, @dialog_fg_color, 0.05), @dialog_bg_color);
 }
+
+/* One surface behind both panes. There must be no rectangular fill
+   behind the main toolbar or between the inset corners and the frame. */
+window.nautilus-window.background.csd:not(.maximized):not(.fullscreen):not(.tiled) {
+  background-color: #ffffff;
+}
+window.nautilus-window overlay-split-view > .content-pane,
+window.nautilus-window overlay-split-view > .content-pane:backdrop {
+  background: none;
+  box-shadow: none;
+  border: none;
+}
+
+/* 7px inset + 17px radius matches the outer 24px window arc. */
+window overlay-split-view > .sidebar-pane:not(.end):dir(ltr),
+window overlay-split-view > .sidebar-pane:not(.end):dir(rtl) {
+  border: none;
+  border-radius: 17px;
+  background: linear-gradient(155deg, #f1f1f1, #e7e7e7);
+  box-shadow: inset 0 1px rgba(255,255,255,0.70);
+}
+window overlay-split-view > .sidebar-pane:not(.end):dir(ltr) { margin: 7px 0 7px 7px; }
+window overlay-split-view > .sidebar-pane:not(.end):dir(rtl) { margin: 7px 7px 7px 0; }
+
+window overlay-split-view > .sidebar-pane:not(.end) > toolbarview > .top-bar,
+window overlay-split-view > .sidebar-pane:not(.end) > toolbarview > .top-bar headerbar,
+window overlay-split-view > .sidebar-pane:not(.end) placessidebar,
+window overlay-split-view > widget:not(.sidebar-pane) > toolbarview > .top-bar,
+window overlay-split-view > widget:not(.sidebar-pane) > toolbarview > .top-bar headerbar {
+  background: none;
+  border: none;
+  box-shadow: none;
+}
+window overlay-split-view > widget:not(.sidebar-pane) > toolbarview > .top-bar headerbar {
+  min-height: 56px;
+}
+window overlay-split-view > widget:not(.sidebar-pane) > toolbarview > .top-bar headerbar > windowhandle > box {
+  padding: 10px;
+}
+window.nautilus-window overlay-split-view > widget:not(.sidebar-pane) headerbar > windowhandle > box > widget > box.start > stack > widget > box {
+  margin-left: 2px;
+}
+
+/* Keep the location and its symbolic icon in the same neutral tone. */
+window.nautilus-window overlay-split-view > widget.sidebar-pane placessidebar list.navigation-sidebar:not(.view) > row,
+window.nautilus-window overlay-split-view > widget.background placessidebar list.navigation-sidebar:not(.view) > row {
+  border-radius: 9px;
+  min-height: 31px;
+  color: #353535;
+}
+window.nautilus-window overlay-split-view > widget.sidebar-pane placessidebar list.navigation-sidebar:not(.view) > row:selected,
+window.nautilus-window overlay-split-view > widget.background placessidebar list.navigation-sidebar:not(.view) > row:selected {
+  background: rgba(0,0,0,0.085);
+  color: #181818;
+  box-shadow: none;
+}
+window.nautilus-window overlay-split-view > widget.sidebar-pane placessidebar list.navigation-sidebar:not(.view) > row image,
+window.nautilus-window overlay-split-view > widget.background placessidebar list.navigation-sidebar:not(.view) > row image {
+  color: inherit;
+}
+
+@media (prefers-color-scheme: dark) {
+  window.nautilus-window.background.csd:not(.maximized):not(.fullscreen):not(.tiled) {
+    background-color: #242424;
+  }
+  window overlay-split-view > .sidebar-pane:not(.end):dir(ltr),
+  window overlay-split-view > .sidebar-pane:not(.end):dir(rtl) {
+    background: linear-gradient(155deg, #343434, #2c2c2c);
+    box-shadow: inset 0 1px rgba(255,255,255,0.055);
+  }
+  window.nautilus-window overlay-split-view > widget.sidebar-pane placessidebar list.navigation-sidebar:not(.view) > row,
+  window.nautilus-window overlay-split-view > widget.background placessidebar list.navigation-sidebar:not(.view) > row {
+    color: #dedede;
+  }
+  window.nautilus-window overlay-split-view > widget.sidebar-pane placessidebar list.navigation-sidebar:not(.view) > row:selected,
+  window.nautilus-window overlay-split-view > widget.background placessidebar list.navigation-sidebar:not(.view) > row:selected {
+    background: rgba(255,255,255,0.115);
+    color: white;
+  }
+}
+
+window overlay-split-view > .sidebar-pane headerbar windowtitle .title {
+  padding: 0 2px;
+  font-size: 13px;
+}
+window overlay-split-view > .sidebar-pane headerbar > windowhandle > box {
+  border-spacing: 2px;
+}
+window .sidebar-pane pps-sidebar-thumbnails gridview > child:selected {
+  background: rgba(0,0,0,0.14);
+  color: #202020;
+  outline-color: currentColor;
+}
+@media (prefers-color-scheme: dark) {
+  window .sidebar-pane pps-sidebar-thumbnails gridview > child:selected {
+    background: rgba(255,255,255,0.21);
+    color: white;
+  }
+}
+
+/* Keep the four control groups on a common baseline and shadow depth. */
+window.nautilus-window overlay-split-view > widget:not(.sidebar-pane) headerbar > windowhandle > box > widget > box.start > stack > widget > box,
+window.nautilus-window overlay-split-view > widget:not(.sidebar-pane) headerbar .nautilus-pathbar,
+window.nautilus-window overlay-split-view > widget:not(.sidebar-pane) headerbar splitbutton,
+window.nautilus-window overlay-split-view > widget:not(.sidebar-pane) headerbar > windowhandle > box > widget > box > stack > button.image-button:not(:hover):not(:checked) {
+  box-shadow: inset 0 0 0 1px rgba(0,0,0,0.05), 0 2px 6px rgba(0,0,0,0.075);
+}
+window.nautilus-window overlay-split-view > widget:not(.sidebar-pane) headerbar .nautilus-pathbar .dim-label {
+  opacity: 0.77;
+}
+window.nautilus-window overlay-split-view > widget:not(.sidebar-pane) headerbar box.start button.image-button:disabled {
+  color: #707070;
+  opacity: 1;
+}
+@media (prefers-color-scheme: dark) {
+  window.nautilus-window overlay-split-view > widget:not(.sidebar-pane) headerbar > windowhandle > box > widget > box.start > stack > widget > box,
+  window.nautilus-window overlay-split-view > widget:not(.sidebar-pane) headerbar .nautilus-pathbar,
+  window.nautilus-window overlay-split-view > widget:not(.sidebar-pane) headerbar splitbutton,
+  window.nautilus-window overlay-split-view > widget:not(.sidebar-pane) headerbar > windowhandle > box > widget > box > stack > button.image-button:not(:hover):not(:checked) {
+    box-shadow: inset 0 1px rgba(255,255,255,0.05), inset 0 0 0 1px rgba(255,255,255,0.06), 0 2px 6px rgba(0,0,0,0.12);
+  }
+  window.nautilus-window overlay-split-view > widget:not(.sidebar-pane) headerbar box.start button.image-button:disabled {
+    color: #b2b2b2;
+  }
+}
+
+/* In compact mode the split view no longer tags its panes. */
+window.nautilus-window toolbarview > .top-bar headerbar,
+window.nautilus-window toolbarview > .bottom-bar .toolbar {
+  background: none;
+  border: none;
+  box-shadow: none;
+}
+
+/* The slide-out drawer is a .background widget, without .sidebar-pane.
+   It covers the navigation controls, so give the whole drawer one fill. */
+window overlay-split-view > widget.background > toolbarview > placessidebar {
+  background: none;
+}
+window overlay-split-view > widget.background {
+  background: linear-gradient(155deg, #f1f1f1, #e7e7e7);
+  color: #303030;
+  border: none;
+  box-shadow: none;
+}
+window overlay-split-view > dimming { background-color: rgba(0,0,0,0.25); }
+@media (prefers-color-scheme: dark) {
+  window overlay-split-view > widget.background {
+    background: linear-gradient(155deg, #343434, #2c2c2c);
+    color: #dedede;
+  }
+}

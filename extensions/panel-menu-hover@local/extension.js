@@ -11,7 +11,6 @@ import {Ornament, PopupMenu} from 'resource:///org/gnome/shell/ui/popupMenu.js';
 import {NotificationSplit} from './notifications.js';
 
 const ACTIVE_CHECK_MS = 40;
-const IDLE_CHECK_MS = 125;
 const OPEN_DELAY_US = 120_000;
 const CLOSE_DELAY_US = 240_000;
 const APPLE_MENU_ROLE = 'appmenu@ChathurangaBW.github.io-0';
@@ -78,8 +77,11 @@ export default class PanelMenuHover extends Extension {
             const pointer = global.get_pointer();
             this._update(pointer);
             const [x, y] = pointer;
-            const busy = this._hoverMenu || containsPoint(Main.panel, x, y);
-            this._scheduleCheck(busy ? ACTIVE_CHECK_MS : IDLE_CHECK_MS);
+            // The panel enter handlers restart checks immediately. During a
+            // menu grab, keep tracking the pointer until the popup closes.
+            if (this._hoverMenu || Main.panel.menuManager.activeMenu ||
+                containsPoint(Main.panel, x, y))
+                this._scheduleCheck(ACTIVE_CHECK_MS);
             return GLib.SOURCE_REMOVE;
         });
     }

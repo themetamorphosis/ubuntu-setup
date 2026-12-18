@@ -1,3 +1,4 @@
+import Gio from 'gi://Gio';
 import Clutter from 'gi://Clutter';
 import GLib from 'gi://GLib';
 import GObject from 'gi://GObject';
@@ -12,6 +13,7 @@ import {Slider} from 'resource:///org/gnome/shell/ui/slider.js';
 import {getMixerControl} from 'resource:///org/gnome/shell/ui/status/volume.js';
 
 const CONTROL_CENTER = 'macos-control-center@keyunge.dev';
+const glyphs = [0,1,2,3].map(i => new Gio.FileIcon({file: Gio.File.new_for_uri(import.meta.url).get_parent().get_child('sound'+i+'-symbolic.svg')}));
 const OUTPUT_ICONS = ['audio-volume-muted-symbolic', 'audio-volume-low-symbolic',
     'audio-volume-medium-symbolic', 'audio-volume-high-symbolic'];
 const INPUT_ICONS = ['microphone-sensitivity-muted-symbolic',
@@ -156,7 +158,7 @@ class AudioResourcesButton extends PanelButton {
         super._init(0.5, 'Sound and System Usage');
         this._icon = new St.Icon({
             style_class: 'system-status-icon',
-            icon_name: OUTPUT_ICONS[0],
+            gicon: glyphs[0], icon_size: 19,
         });
         this.add_child(this._icon);
         this.menu.box.add_style_class_name('panel-audio-resources-menu');
@@ -165,7 +167,7 @@ class AudioResourcesButton extends PanelButton {
         const volumeMax = this._mixer.get_vol_max_norm();
         const audio = this._addContent();
         this._output = new AudioRow(audio, 'Output', OUTPUT_ICONS, volumeMax,
-            iconName => (this._icon.icon_name = iconName));
+            iconName => (this._icon.gicon = glyphs[OUTPUT_ICONS.indexOf(iconName)]));
         this._input = new AudioRow(audio, 'Microphone', INPUT_ICONS, volumeMax);
         this._mixer.connectObject(
             'state-changed', () => this._syncAudio(),

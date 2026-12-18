@@ -754,6 +754,10 @@ export class MenuGlass {
         }
     }
 
+    get ready() {
+        return this.#surface?.ready ?? false;
+    }
+
     prepare() {
         if (this.#surface)
             return;
@@ -844,7 +848,13 @@ export class MenuGlass {
 
             // Cut to the scroll views the bubble sits in: a long list (the networks,
             // the controls to add) only has glass where it can be seen.
-            const rect = visibleRect(actor);
+            // Main controls are in an unscrolled grid. Only the gallery
+            // and other surfaces need clipping against ancestor scroll views.
+            const rect = this.#params.owner === 'control-center' &&
+                !actor.has_style_class_name('cc-gallery-row') &&
+                !actor.has_style_class_name('cc-segment-button') &&
+                !actor.has_style_class_name('quick-toggle')
+                ? screenRect(actor) : visibleRect(actor);
             if (rect)
                 rects.push([...rect, radiusOf?.(actor) ?? 0]);
         }

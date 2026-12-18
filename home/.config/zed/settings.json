@@ -40,7 +40,7 @@
   },
   "theme": {
     "mode": "dark",
-    "light": "Gruvbox Light Soft",
-    "dark": "Onyx Dark",
+    "light": "Gruvbox Light Hard",
+    "dark": "Ayu Dark",
   },
 }

@@ -171,3 +171,113 @@
 .panel-notifications-area .message-list-clear-button:focus {
     border-color: #9bbcff;
 }
+
+/* GNOME paints whole cards behind a translucent collapsed group. Keep the
+ * narrow stack edge, but never show a second title, icon or action through it.
+ * GNOME removes these pseudo-classes on expansion and on promotion to first. */
+#calendarArea.panel-notifications-area .message:second-in-stack,
+#calendarArea.panel-notifications-area .message:lower-in-stack,
+#calendarArea.panel-notifications-area .message:second-in-stack *,
+#calendarArea.panel-notifications-area .message:lower-in-stack * {
+    color: transparent !important;
+    background-color: transparent !important;
+    border-color: transparent !important;
+    box-shadow: none !important;
+    text-shadow: none !important;
+}
+
+#calendarArea.panel-notifications-area .message:second-in-stack {
+    border-width: 0 0 10px 0 !important;
+    border-color: rgba(255, 255, 255, 0.10) !important;
+}
+
+#calendarArea.panel-notifications-area .message:second-in-stack StIcon,
+#calendarArea.panel-notifications-area .message:lower-in-stack StIcon {
+    icon-size: 1px !important;
+    -st-icon-style: symbolic;
+}
+/* Native date and notification menus */
+.liquid-glass-menu-root.datemenu-popover #calendarArea .datemenu-calendar-column {padding: 0 3px; spacing: 6px;}
+.liquid-glass-menu-root.datemenu-popover #calendarArea .datemenu-today-button {padding:5px 12px; margin:0; border-radius:14px;}
+.liquid-glass-menu-root.datemenu-popover #calendarArea .datemenu-today-button .day-label {color:#b6d4ff; font-size:14px;}
+.liquid-glass-menu-root.datemenu-popover #calendarArea .datemenu-today-button .date-label {color:#fff; font-size:22px; font-weight:700;}
+.liquid-glass-menu-root.datemenu-popover #calendarArea .calendar {background-color:transparent !important; box-shadow:none; border:none; padding:0 3px 4px !important; margin:0 !important;}
+.liquid-glass-menu-root.datemenu-popover #calendarArea .calendar .calendar-month-label {font-size:16px; color:white; font-weight:700;}
+.liquid-glass-menu-root.datemenu-popover #calendarArea .calendar .calendar-day {color:#fff; width:32px; height:30px; margin:1px 4px; font-size:14px;}
+.liquid-glass-menu-root.datemenu-popover #calendarArea .calendar .calendar-day-heading {font-size:12px; color:#bfd7fa !important;}
+.liquid-glass-menu-root.datemenu-popover #calendarArea .calendar .calendar-other-month {color:rgba(218,230,255,0.45) !important;}
+.liquid-glass-menu-root.datemenu-popover #calendarArea .calendar .calendar-day:hover {background-color:rgba(255,255,255,0.18) !important;}
+.liquid-glass-menu-root.datemenu-popover #calendarArea .calendar .calendar-day:selected {background-color:rgba(166,201,255,0.31) !important;}
+.liquid-glass-menu-root.datemenu-popover #calendarArea .calendar .calendar-today, .liquid-glass-menu-root.datemenu-popover #calendarArea .calendar .calendar-today:selected {background-color:#eb304d !important; color:white; font-weight:bold;}
+.liquid-glass-menu-root.datemenu-popover #calendarArea .events-button, .liquid-glass-menu-root.datemenu-popover #calendarArea .world-clocks-button, .liquid-glass-menu-root.datemenu-popover #calendarArea .weather-button {
+background-color:rgba(176,202,255,0.115) !important; border:1px solid rgba(227,239,255,0.12); border-radius:16px;box-shadow:none; padding:10px 14px !important; margin:0 5px 4px !important; }
+.liquid-glass-menu-root.datemenu-popover #calendarArea .events-button:hover,.liquid-glass-menu-root.datemenu-popover #calendarArea .world-clocks-button:hover {background-color:rgba(190,217,255,0.2) !important;}
+.liquid-glass-menu-root.datemenu-popover #calendarArea .events-button StLabel,.liquid-glass-menu-root.datemenu-popover #calendarArea .world-clocks-button StLabel {color:#f5f9ff; font-size:14px;}
+.liquid-glass-menu-root.datemenu-popover #calendarArea .events-button .events-list StLabel,.liquid-glass-menu-root.datemenu-popover #calendarArea .world-clocks-button .world-clocks-timezone {color:#c2d7fb; font-size:13px;}
+.panel-notifications-area .panel-notifications-heading {font-size:22px; color:#fff; padding:3px 6px 5px;}
+.panel-notifications-area .message-list {width:350px;}
+.panel-notifications-area .message-list .message-list-placeholder {color:#e0eaff; font-size:14px;}
+.panel-notifications-area .message-list .message-list-placeholder > StIcon {icon-size:26px; color:#c3dbff; padding:11px; border-radius:30px; background-color:rgba(161,198,255,0.15);}
+.popup-menu .panel-notifications-area .message {border-radius:18px !important; background-color:rgba(174,201,255,0.13) !important; padding:10px 12px; color:#dfebff; font-size:14px;}
+.panel-notifications-area .message .message-header {font-size:12px; color:#c5deff; spacing:7px;}
+.panel-notifications-area .message .message-title {font-size:15px; color:#fff;}
+.panel-notifications-area .message-list-controls .message-list-clear-button.button {border-radius:20px; padding:3px 16px; background-color:rgba(177,209,255,0.16) !important; color:#eef5ff;}
+.panel-notifications-area .message-list-controls .message-list-clear-button.button:insensitive {background-color:transparent !important; color:transparent !important; box-shadow:none;}
+.panel-notifications-area .message-list .message-list-placeholder > StIcon {background-color:transparent; padding:3px; icon-size:34px;}
+.liquid-glass-menu-root.datemenu-popover #calendarArea .events-button .events-title,
+.liquid-glass-menu-root.datemenu-popover #calendarArea .events-button .events-section-title,
+.liquid-glass-menu-root.datemenu-popover #calendarArea .world-clocks-button .world-clocks-header {color:#f4f7ff !important;}
+.liquid-glass-menu-root.datemenu-popover #calendarArea .calendar .calendar-today:hover {background-color:#ff536a !important;}
+.panel-notifications-area .message-list-controls .message-list-clear-button.button:hover {background-color:rgba(177,209,255,0.28) !important;}
+
+.panel-notifications-area .mist-header {spacing:7px; padding:4px 4px 5px;}
+.panel-notifications-area .mist-header .panel-notifications-heading {margin:0;padding:0;font-size:20px;}
+.panel-notifications-area .mist-header .mist-count {padding:2px 7px; border-radius:14px; background-color:rgba(165,199,255,0.22) !important; color:#dfedff; font-size:12px; font-weight:bold;}
+.panel-notifications-area .mist-header .button.mist-clear {font-size:12px; font-weight:600; border-radius:18px; padding:3px 13px; min-height:22px; background-color:rgba(205,223,255,0.15) !important; color:#fff; box-shadow:none;}
+.panel-notifications-area .mist-header .button.mist-clear:hover {background-color:rgba(205,223,255,0.3) !important;}
+.popup-menu .panel-notifications-area .message {border-color:rgba(220,234,255,0.15) !important; padding:11px 14px; margin-bottom:11px !important;}
+.panel-notifications-area .message .message-header .event-time {color:#c3d4ef;}
+.panel-notifications-area .message-list StScrollView {max-height:420px;}
+.quick-settings.liquid-glass-transparent {padding:16px; color:#f8fbff;}
+.quick-settings.liquid-glass-transparent .quick-toggle {border-radius:19px; min-height:46px; color:white; font-size:14px; font-weight:600;}
+.quick-settings.liquid-glass-transparent .quick-toggle:not(:checked) {background-color:rgba(185,208,255,0.15) !important;}
+.quick-settings.liquid-glass-transparent .quick-toggle:not(:checked):hover {background-color:rgba(205,226,255,0.26) !important;}
+.quick-settings.liquid-glass-transparent .quick-toggle:checked {background-color:#337af0 !important;color:white;}
+.quick-settings.liquid-glass-transparent .quick-toggle:checked:hover {background-color:#4c8dff !important;}
+.quick-settings.liquid-glass-transparent .quick-toggle StLabel {color:white;}
+.quick-settings.liquid-glass-transparent .icon-button {color:white;border-radius:24px;}
+#panel .panel-button.mist-controls .power-status StIcon {width:0; height:0; padding:0; margin:0;}
+.mc-home {width:318px;spacing:11px;color:white;}
+.mc-row,.mc-links {spacing:9px;}
+.mc-links {width:155px;}
+.mc-line,.mc-media,.mc-card,.mc-round,.mc-more {background-color:rgba(181,207,246,0.16) !important; border:1px solid rgba(225,237,255,0.17) !important; border-radius:24px; color:white;}
+.mc-link {spacing:9px; padding:5px 9px;}
+.mc-label,.mc-more StLabel {font-size:14px;font-weight:500;color:white;}
+.mc-dot {padding:7px;border-radius:20px;background-color:rgba(205,222,255,0.17) !important;}
+.mc-on {background-color:#3e89fb !important;}
+.mc-media {padding:14px 12px 6px; width:128px; spacing:6px;}
+.mc-media StLabel {max-width:125px;}
+.mc-detail {color:#c4d8f8;font-size:12px;}
+.mc-transport {spacing:7px;}
+.mc-key {padding:6px;color:white;}
+.mc-key:insensitive {color:#bac9e5;}
+.mc-tools {spacing:13px;}
+.mc-round {width:51px;height:51px;border-radius:30px;}
+.mc-lit {background-color:rgba(236,242,255,0.93) !important;color:#245cc3;}
+.mc-card {padding:10px 14px;spacing:4px;border-radius:20px;}
+.mc-heading {spacing:7px;}
+.mc-card .mc-bar {height:24px;-barlevel-height:18px;-barlevel-background-color:rgba(0,0,0,0.3);-barlevel-active-background-color:#fff;-slider-handle-radius:8px;color:white;}
+.mc-more {padding:7px 16px; margin:2px 76px;}
+.mc-more StLabel {font-size:13px;}
+.mc-more:hover,.mc-round:hover,.mc-line:hover {background-color:rgba(203,225,255,0.32) !important;color:white;}
+.panel-notifications-area .mist-header .panel-notifications-heading {font-weight:500;font-size:19px;}
+.panel-notifications-area .message .message-title,.panel-notifications-area .mist-header .button.mist-clear {font-weight:500;}
+.quick-settings.liquid-glass-transparent .quick-toggle {font-weight:500;}
+
+/* Match AppMenu's top-level labels without changing the calendar. */
+#panel .panel-button.clock-display .clock,
+#panel .panel-button.clock-display StLabel {
+    font-family: "SF Pro Display";
+    font-size: 10.5pt;
+    font-weight: 500;
+}

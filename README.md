@@ -18,7 +18,7 @@ This is my **Ubuntu 26.04** desktop, from the glass menus and dock to the shortc
 > This installs apps, adds third-party APT repositories, adds your account to the Docker group and applies my GNOME settings. For the desktop alone, replace `--apps` with `--no-apps`. For my fonts and wallpaper, put the [private archive](#private-extras) in `~/Downloads` first.
 
 ```bash
-sudo apt-get update && sudo apt-get install -y git && (
+sudo apt-get update && sudo apt-get install -y git dconf-cli libglib2.0-bin fontconfig && (
   setup_dir=$(mktemp -d) &&
   trap 'rm -rf -- "$setup_dir"' EXIT &&
   git clone --depth 1 https://github.com/themetamorphosis/ubuntu-setup.git "$setup_dir" &&
@@ -48,18 +48,18 @@ Changed app config files get a one-time `*.pre-ubuntu-setup` backup. An existing
 
 | | What I use |
 | --- | --- |
-| 🎨 **Appearance** | MacTahoe light and dark themes, matching icons and cursor, GTK 3 and 4 overrides |
+| 🎨 **Appearance** | MacTahoe light and dark themes, matching icons and cursor, GTK 3 and 4 overrides, neutral inset sidebars in Files and Document Viewer |
 | 🫧 **Glass** | Liquid Glass menus, dock and widgets, macOS Control Center, rounded window corners |
-| 🧭 **Navigation** | Dhruva dock, AppMenu, Panel Menu Hover, three workspaces, Tiling Assistant and touchpad settings |
-| 🌙 **After dark** | Night Light at 3900 K, Lockscreen Studio, a custom clock and a rounded password field |
+| 🧭 **Navigation** | Dhruva dock, AppMenu, Panel Menu Hover, five workspaces, Tiling Assistant and touchpad settings |
+| 🌙 **After dark** | Night Light off (3900 K when enabled), Lockscreen Studio, a custom clock and a rounded password field |
 | 🛠️ **Tools** | GClip with Liquid Glass, Sound & System Usage, Kiwi, Just Perfection, User Themes and AppIndicators |
 
 <details>
 <summary><strong>Apps and dotfiles</strong></summary>
 
 - **Browser and communication** — Brave, ChatGPT, Claude, Discord and Telegram.
-- **Development** — Zed with Onyx and VSCode keybindings, kitty, GitHub CLI, Docker, Make and G++. Zed reuses the existing window when opened from the terminal.
-- **Media and productivity** — LibreOffice, YACReader, mpv, Celluloid, Steam with kisak-fresh graphics, IBus Cangjie tables and Iriun Webcam when its installer is in the private archive.
+- **Development** — Zed with Ayu Dark and VSCode keybindings, kitty, GitHub CLI, Docker, Make and G++. Zed reuses the existing window when opened from the terminal.
+- **Media and productivity** — Godot 4, LibreSprite, Pixelorama, LibreOffice, YACReader, mpv, Celluloid, Steam with kisak-fresh graphics, IBus Cangjie tables and Iriun Webcam when its installer is in the private archive.
 - **System tools** — Resources, btop with Tokyo Night, GSmartControl and MangoDisk.
 - **Defaults** — Brave for browsing, mpv for video, kitty for the terminal, fontconfig settings and a GitHub CLI credential helper for new Git configs.
 
@@ -84,6 +84,10 @@ This extension is off by default. It suppresses GNOME’s screen saver activatio
 | Spotlight | <kbd>Alt</kbd> + <kbd>D</kbd> | Fullscreen | <kbd>Alt</kbd> + <kbd>F</kbd> |
 
 ## Private extras
+
+Before wiping the machine, copy `ubuntu-setup-extras.tar.gz` to private storage **off the system drive**. Verify it with `gzip -t ubuntu-setup-extras.tar.gz` after copying. GitHub alone cannot restore the fonts and wallpaper.
+
+For the closest match, use the standard Ubuntu 26.04 GNOME 50 desktop with the same display resolution and scaling. The restore relies on Ubuntu’s bundled shell extensions. Display arrangements, browser-installed web apps, sign-ins and the current state of open windows are outside this backup. The look-only option skips app installation, so some launchers may be absent.
 
 [`./export.sh`](export.sh) bundles local fonts, wallpapers and the installed version of Iriun Webcam if its matching `.deb` is in `~/Downloads`. The archive defaults to `~/ubuntu-setup-extras.tar.gz`. Set `EXTRAS_OUTPUT` to change the destination.
 
