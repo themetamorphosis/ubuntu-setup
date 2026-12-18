@@ -188,3 +188,60 @@ window overlay-split-view > dimming { background-color: rgba(0,0,0,0.25); }
     color: #dedede;
   }
 }
+
+/* Nautilus uses separate toolbars on either side of the filename slot.
+   Let the window show through all three, including the compact layout. */
+window.nautilus-file-chooser toolbarview > .bottom-bar,
+window.nautilus-file-chooser multi-layout-view,
+window.nautilus-file-chooser multi-layout-view .toolbar {
+  background: none;
+  border: none;
+  box-shadow: none;
+}
+window.nautilus-file-chooser multi-layout-view {
+  padding: 0 8px 2px 0;
+}
+window.nautilus-file-chooser multi-layout-view dropdown > button,
+window.nautilus-file-chooser multi-layout-view widget > menubutton > button,
+window.nautilus-file-chooser multi-layout-view .toolbar > button {
+  border-radius: 18px;
+  min-height: 24px;
+  padding: 4px 10px;
+}
+window.nautilus-file-chooser multi-layout-view .suggested-action:disabled {
+  background: rgba(0,0,0,0.055);
+  color: rgba(0,0,0,0.43);
+  opacity: 1;
+}
+@media (prefers-color-scheme: dark) {
+  window.nautilus-file-chooser multi-layout-view .suggested-action:disabled {
+    background: rgba(255,255,255,0.055);
+    color: rgba(255,255,255,0.42);
+  }
+}
+window.nautilus-file-chooser multi-layout-view button.suggested-action:disabled > label {
+  opacity: 1;
+  color: #888888;
+}
+window.nautilus-file-chooser multi-layout-view entry {
+  border-radius: 16px;
+  padding-left: 12px;
+  padding-right: 12px;
+}
+window.nautilus-file-chooser multi-layout-view splitbutton {
+  border-radius: 18px;
+  background: alpha(currentColor,0.06);
+  border-spacing: 0;
+}
+window.nautilus-file-chooser multi-layout-view splitbutton button:not(:hover):not(:active):not(:checked) {
+  background: none;
+  box-shadow: none;
+}
+window.nautilus-file-chooser multi-layout-view splitbutton button {
+  border-radius: 16px;
+  min-height: 28px;
+}
+window.nautilus-file-chooser multi-layout-view splitbutton separator {
+  margin: 7px 0;
+  background: alpha(currentColor,0.15);
+}
